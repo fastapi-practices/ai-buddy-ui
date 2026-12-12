@@ -1,7 +1,5 @@
 // 用量、花费、顾问模型和 MCP 写确认走客户端 forwardedProps
 // 向量化按知识库绑定及 RAG 配置选择模型
-export const AI_BUDDY_AGENT_EXECUTION_BACKEND =
-  'AI_BUDDY_AGENT_EXECUTION_BACKEND';
 export const AI_BUDDY_EXA_API_KEY = 'AI_BUDDY_EXA_API_KEY';
 export const AI_BUDDY_KEENABLE_API_KEY = 'AI_BUDDY_KEENABLE_API_KEY';
 export const AI_BUDDY_TAVILY_API_KEY = 'AI_BUDDY_TAVILY_API_KEY';
@@ -117,7 +115,6 @@ export const AI_RAG_CONFIG_KEYS = [
 ] as const;
 
 export const AI_RUNTIME_CONFIG_KEYS = [
-  AI_BUDDY_AGENT_EXECUTION_BACKEND,
   AI_BUDDY_HTTP_MAX_RETRIES,
   AI_BUDDY_MCP_MAX_RETRIES,
   AI_BUDDY_COMPACTION_KEEP_MESSAGES,
@@ -189,9 +186,6 @@ export function pickRuntimeConfigs<T extends { key: string }>(rows: T[]): T[] {
 }
 
 export function normalizeAIConfigValue(key: string, value: string): string {
-  if (key === AI_BUDDY_AGENT_EXECUTION_BACKEND && value === 'opensandbox') {
-    return 'sandbox';
-  }
   if (
     key === AI_BUDDY_OCR_BACKEND &&
     ['off', 'system', 'tesseract'].includes(value)

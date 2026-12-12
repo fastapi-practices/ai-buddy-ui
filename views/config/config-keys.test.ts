@@ -22,20 +22,13 @@ describe('normalizeAIConfigValue', () => {
     );
   });
 
-  it('maps the legacy opensandbox execution backend to sandbox', () => {
-    expect(
-      normalizeAIConfigValue('AI_BUDDY_AGENT_EXECUTION_BACKEND', 'opensandbox'),
-    ).toBe('sandbox');
-    expect(
-      normalizeAIConfigValue('AI_BUDDY_AGENT_EXECUTION_BACKEND', 'local'),
-    ).toBe('local');
+  it('keeps unrelated values unchanged', () => {
     expect(normalizeAIConfigValue('AI_BUDDY_HTTP_MAX_RETRIES', '5')).toBe('5');
   });
 });
 
 const allConfigRows = [
   { key: 'AI_BUDDY_CONFIG_STATUS', value: '1' },
-  { key: 'AI_BUDDY_AGENT_EXECUTION_BACKEND', value: 'local' },
   { key: 'AI_EXA_API_KEY', value: 'legacy' },
   { key: 'AI_BUDDY_EXA_API_KEY', value: 'exa' },
   { key: 'AI_BUDDY_TAVILY_API_KEY', value: 'tvly' },
@@ -120,7 +113,6 @@ describe('pickEditableAIConfigs', () => {
       'AI_BUDDY_KNOWLEDGE_MAX_IMAGE_BYTES',
       'AI_BUDDY_KNOWLEDGE_MAX_IMAGE_PIXELS',
       'AI_BUDDY_OCR_TIMEOUT_SECONDS',
-      'AI_BUDDY_AGENT_EXECUTION_BACKEND',
       'AI_BUDDY_HTTP_MAX_RETRIES',
       'AI_BUDDY_MCP_MAX_RETRIES',
       'AI_BUDDY_COMPACTION_KEEP_MESSAGES',
@@ -140,7 +132,6 @@ describe('pickEditableAIConfigs', () => {
     expect(
       pickEditableAIConfigs(allConfigRows).map((item) => item.key),
     ).toEqual([
-      'AI_BUDDY_AGENT_EXECUTION_BACKEND',
       'AI_BUDDY_EXA_API_KEY',
       'AI_BUDDY_TAVILY_API_KEY',
       'AI_BUDDY_KEENABLE_API_KEY',
@@ -224,7 +215,6 @@ describe('pickEditableAIConfigs', () => {
       'AI_BUDDY_OCR_TIMEOUT_SECONDS',
     ]);
     expect(pickRuntimeConfigs(allConfigRows).map((item) => item.key)).toEqual([
-      'AI_BUDDY_AGENT_EXECUTION_BACKEND',
       'AI_BUDDY_HTTP_MAX_RETRIES',
       'AI_BUDDY_MCP_MAX_RETRIES',
       'AI_BUDDY_COMPACTION_KEEP_MESSAGES',
@@ -248,7 +238,7 @@ describe('pickEditableAIConfigs', () => {
     expect(isEditableAIConfigKey('AI_BUDDY_CONFIG_STATUS')).toBe(false);
     expect(isEditableAIConfigKey('AI_EXA_API_KEY')).toBe(false);
     expect(isEditableAIConfigKey('AI_BUDDY_AGENT_EXECUTION_BACKEND')).toBe(
-      true,
+      false,
     );
     expect(isEditableAIConfigKey('AI_BUDDY_EXA_API_KEY')).toBe(true);
     expect(isEditableAIConfigKey('AI_BUDDY_KEENABLE_API_KEY')).toBe(true);

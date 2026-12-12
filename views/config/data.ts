@@ -7,7 +7,6 @@ import {
   AI_BUDDY_AGENT_DURABILITY_STALE_SECONDS,
   AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_ENABLED,
   AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_MAX,
-  AI_BUDDY_AGENT_EXECUTION_BACKEND,
   AI_BUDDY_AGENT_FALLBACK_MODELS,
   AI_BUDDY_COMPACTION_KEEP_MESSAGES,
   AI_BUDDY_COMPACTION_MAX_MESSAGES,
@@ -464,20 +463,6 @@ export const knowledgeLimitSchema: VbenFormSchema[] = [...ragLimitSchema];
 
 export const runtimeBaseSchema: VbenFormSchema[] = [
   {
-    component: 'Select',
-    componentProps: {
-      class: 'w-full',
-      options: [
-        { label: '本机（需连接桌面客户端）', value: 'local' },
-        { label: '服务端沙箱', value: 'sandbox' },
-      ],
-    },
-    defaultValue: 'local',
-    description: '未指定执行环境时使用的默认后端',
-    fieldName: AI_BUDDY_AGENT_EXECUTION_BACKEND,
-    label: '默认执行后端',
-  },
-  {
     component: 'InputNumber',
     componentProps: {
       class: 'w-full',
@@ -507,7 +492,8 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 40,
-    description: '压缩历史对话时保留的最近消息数',
+    description:
+      '默认策略压缩后保留的最近消息数，工作模式下模型主动请求压缩时最多保留 6 条',
     fieldName: AI_BUDDY_COMPACTION_KEEP_MESSAGES,
     label: '压缩保留消息数',
   },
@@ -519,9 +505,10 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 80,
-    description: '历史消息数超过此值时，尝试压缩较早的消息',
+    description:
+      '默认策略下，历史消息数超过此值会触发滑动窗口压缩。上下文用量超过 85% 时也会尝试压缩',
     fieldName: AI_BUDDY_COMPACTION_MAX_MESSAGES,
-    label: '压缩触发阈值',
+    label: '消息数阈值',
   },
 ];
 

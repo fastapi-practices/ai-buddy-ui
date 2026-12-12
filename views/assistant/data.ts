@@ -17,7 +17,6 @@ export const FALLBACK_ASSISTANT_CATEGORY_OPTIONS: AssistantCategoryOption[] = [
   { label: '写作创作', value: 'writing' },
   { label: '翻译语言', value: 'translation' },
   { label: '职场求职', value: 'career' },
-  { label: '编程开发', value: 'development' },
   { label: '学习教育', value: 'education' },
   { label: '生活兴趣', value: 'lifestyle' },
   { label: '产品运营', value: 'product' },
