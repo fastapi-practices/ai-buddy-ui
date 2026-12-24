@@ -22,18 +22,18 @@ import {
 export const AI_CONFIG_MENU_MAX_ITEMS = 10;
 
 export type AIConfigMenu = {
-  /** 菜单唯一标识，同时用作标签页 key */
-  key: string;
-  /** 菜单标题的国际化 key */
-  labelKey: string;
-  /** 菜单图标样式（完整 class，便于 Tailwind 静态扫描） */
-  icon: string;
-  /** 该菜单渲染的表单项 */
-  schema: VbenFormSchema[];
-  /** 该菜单负责保存的配置键，由 schema 自动推导 */
-  keys: string[];
   /** 只为条件显示读取的其他菜单配置键，不参与本菜单保存 */
   contextKeys?: string[];
+  /** 菜单图标样式（完整 class，便于 Tailwind 静态扫描） */
+  icon: string;
+  /** 菜单唯一标识，同时用作标签页 key */
+  key: string;
+  /** 该菜单负责保存的配置键，由 schema 自动推导 */
+  keys: string[];
+  /** 菜单标题的国际化 key */
+  labelKey: string;
+  /** 该菜单渲染的表单项 */
+  schema: VbenFormSchema[];
   /** 是否需要在表单中渲染 ONNX 模型选择器 */
   usesOnnx?: boolean;
 };

@@ -1,7 +1,8 @@
 [plugin]
+icon = 'https://wu-clan.github.io/picx-images-hosting/logo/fba.svg'
 summary = 'AI Buddy UI'
 version = '0.1.0'
 description = 'fba AI Buddy 插件的前端实现'
 author = 'wu-clan'
-tags = ['ai', 'agent', 'mcp']
+tags = ['agent', 'ai', 'mcp']
 depends_on = ['config', 's3']

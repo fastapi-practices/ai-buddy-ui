@@ -6,8 +6,8 @@ import { $t } from '@vben/locales';
 
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
-import ConfigPane from './config-pane.vue';
 import { aiConfigMenus, findAIConfigMenu } from './config-menu';
+import ConfigPane from './config-pane.vue';
 
 const activeKey = ref(aiConfigMenus[0]?.key ?? '');
 const isMobile = useBreakpoints(breakpointsTailwind).smaller('md');

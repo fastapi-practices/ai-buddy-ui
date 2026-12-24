@@ -1,6 +1,6 @@
-import type { ExtendedFormApi } from '@vben/common-ui';
-
 import type { Ref } from 'vue';
+
+import type { ExtendedFormApi } from '@vben/common-ui';
 
 import type { AIOnnxDownloadStatus, AIOnnxOption } from '../../api';
 
