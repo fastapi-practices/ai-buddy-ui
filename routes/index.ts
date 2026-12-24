@@ -102,6 +102,15 @@ const routes: RouteRecordRaw[] = [
       icon: 'codicon:symbol-parameter',
     },
   },
+  {
+    name: 'AIBuddyPermissionProfileManage',
+    path: '/plugins/ai-buddy/permission-profile',
+    component: () => import('../views/permission-profile/index.vue'),
+    meta: {
+      title: $t('ai-buddy.permission_profile'),
+      icon: 'mdi:shield-account-outline',
+    },
+  },
 ];
 
 export default routes;

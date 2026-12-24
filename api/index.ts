@@ -186,6 +186,46 @@ export interface AIQuickPhraseResult extends AIQuickPhraseParams {
   updated_time?: null | string;
 }
 
+interface AIPermissionProfileQueryParams {
+  name?: string;
+  builtin?: boolean;
+  status?: AIStatusType;
+  page?: number;
+  size?: number;
+}
+
+export interface AIPermissionRuleParams {
+  tool_name: string;
+  action: 'allow' | 'ask' | 'deny';
+  priority: number;
+  enabled: boolean;
+}
+
+export interface AIPermissionProfileParams {
+  code?: null | string;
+  name: string;
+  description?: null | string;
+  status: AIStatusType;
+  sort: number;
+  rules?: AIPermissionRuleParams[];
+}
+
+export interface AIPermissionProfileResult extends Omit<
+  AIPermissionProfileParams,
+  'rules'
+> {
+  id: number | string;
+  user_id: number | string;
+  code: string;
+  builtin: boolean;
+  created_time: string;
+  updated_time: null | string;
+}
+
+export interface AIPermissionProfileDetail extends AIPermissionProfileResult {
+  rules: AIPermissionRuleParams[];
+}
+
 interface AIMcpQueryParams {
   name?: null | string;
   type?: AIMcpType | null;
@@ -588,6 +628,47 @@ export async function updateAIQuickPhraseApi(
 
 export async function deleteAIQuickPhraseApi(pk: number) {
   return requestClient.delete<AIActionResult>(`/api/v1/quick-phrases/${pk}`);
+}
+
+const permissionProfilePath = '/api/v1/permission-profiles';
+
+export async function getAIPermissionProfileListApi(
+  params: AIPermissionProfileQueryParams,
+) {
+  return requestClient.get<PaginationResult<AIPermissionProfileResult>>(
+    permissionProfilePath,
+    { params },
+  );
+}
+
+export async function getAIPermissionProfileDetailApi(pk: number | string) {
+  return requestClient.get<AIPermissionProfileDetail>(
+    `${permissionProfilePath}/${pk}`,
+  );
+}
+
+export async function createAIPermissionProfileApi(
+  data: AIPermissionProfileParams,
+  system: boolean,
+) {
+  return requestClient.post<AIActionResult>(
+    system ? permissionProfilePath : `${permissionProfilePath}/me`,
+    data,
+  );
+}
+
+export async function updateAIPermissionProfileApi(
+  pk: number | string,
+  data: AIPermissionProfileParams,
+) {
+  return requestClient.put<AIActionResult>(
+    `${permissionProfilePath}/${pk}`,
+    data,
+  );
+}
+
+export async function deleteAIPermissionProfileApi(pk: number | string) {
+  return requestClient.delete<AIActionResult>(`${permissionProfilePath}/${pk}`);
 }
 
 export async function getAIMcpListApi(params?: AIMcpQueryParams) {
