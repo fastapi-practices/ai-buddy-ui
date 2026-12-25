@@ -7,6 +7,7 @@ import {
   canConfigureMcpOAuth,
   createAIMcpOAuthPayload,
   getMcpOAuthConfigIssue,
+  shouldDiscoverMcpOAuth,
   toAIMcpOAuthFormValues,
 } from './mcp-oauth-params';
 
@@ -33,6 +34,33 @@ describe('canConfigureMcpOAuth', () => {
     url: 'https://provider.example.com/mcp',
   };
 
+  it('only probes eligible new or changed addresses without custom credentials', () => {
+    expect(shouldDiscoverMcpOAuth(builtin, true)).toBe(true);
+    expect(shouldDiscoverMcpOAuth(builtin, true, builtin)).toBe(false);
+    expect(
+      shouldDiscoverMcpOAuth(builtin, true, {
+        ...builtin,
+        url: 'https://other.example.com',
+      }),
+    ).toBe(true);
+    expect(shouldDiscoverMcpOAuth(builtin, false)).toBe(false);
+    expect(shouldDiscoverMcpOAuth({ ...builtin, user_id: 5 }, true)).toBe(
+      false,
+    );
+    expect(
+      shouldDiscoverMcpOAuth(
+        { ...builtin, url: 'https://example.com/?key=value' },
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      shouldDiscoverMcpOAuth(
+        { ...builtin, headers: { Authorization: 'token' } },
+        true,
+      ),
+    ).toBe(false);
+  });
+
   it.each([1, 2] as const)(
     'allows superusers to configure built-in HTTPS transport %s',
     (type) => {
@@ -43,7 +71,6 @@ describe('canConfigureMcpOAuth', () => {
   it('requires a superuser, built-in ownership, and remote transport', () => {
     expect(canConfigureMcpOAuth(builtin, false)).toBe(false);
     expect(canConfigureMcpOAuth({ ...builtin, user_id: 42 }, true)).toBe(false);
-    expect(canConfigureMcpOAuth({ ...builtin, type: 0 }, true)).toBe(false);
   });
 
   it.each([

@@ -8,7 +8,7 @@ import type {
   VxeTableGridOptions,
 } from '#/adapter/vxe-table';
 
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 
 import { Page, useVbenModal, VbenButton } from '@vben/common-ui';
 import { MaterialSymbolsAdd } from '@vben/icons';
@@ -23,6 +23,7 @@ import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   createAIMcpApi,
   deleteAIMcpApi,
+  discoverAIMcpOAuthApi,
   getAIMcpListApi,
   importAIMcpApi,
   updateAIMcpApi,
@@ -34,7 +35,10 @@ import {
   useMcpColumns,
 } from './data';
 import { parseStandardMcpJson } from './mcp-import';
-import { canConfigureMcpOAuth } from './mcp-oauth-params';
+import {
+  canConfigureMcpOAuth,
+  shouldDiscoverMcpOAuth,
+} from './mcp-oauth-params';
 import { createAIMcpPayload, toAIMcpFormValues } from './mcp-params';
 import OAuthConfigModal from './oauth-config-modal.vue';
 import ToolModal from './tool-modal.vue';
@@ -96,7 +100,26 @@ function onRefresh() {
   gridApi.query();
 }
 
+let selection = 0;
+onBeforeUnmount(() => {
+  selection++;
+});
+
+async function detectOAuth(row: AIMcpResult) {
+  const version = ++selection;
+  try {
+    const discovery = await discoverAIMcpOAuthApi(row.id);
+    if (version === selection && discovery) {
+      oauthModalApi.setData({ row, discovery }).open();
+    }
+  } catch {
+    if (version === selection)
+      oauthModalApi.setData({ row, discovery: null }).open();
+  }
+}
+
 function onActionClick({ code, row }: OnActionClickParams<AIMcpResult>) {
+  selection++;
   switch (code) {
     case 'delete': {
       deleteAIMcpApi(row.id).then(() => {
@@ -118,7 +141,7 @@ function onActionClick({ code, row }: OnActionClickParams<AIMcpResult>) {
     }
     case 'oauth': {
       if (canConfigureMcpOAuth(row, isSuperuser.value)) {
-        oauthModalApi.setData(row).open();
+        oauthModalApi.setData({ row }).open();
       }
       break;
     }
@@ -162,18 +185,34 @@ const [Modal, modalApi] = useVbenModal({
     try {
       const values = await formApi.getValues<AIMcpFormValues>();
       const data = createAIMcpPayload(values);
-      await (formData.value?.id
-        ? updateAIMcpApi(formData.value.id, data)
-        : createAIMcpApi(data));
+      const previous = formData.value;
+      let saved: AIMcpResult;
+      if (previous) {
+        await updateAIMcpApi(previous.id, data);
+        saved = { ...previous, ...data };
+      } else {
+        saved = await createAIMcpApi(data);
+      }
       message.success($t('ui.actionMessage.operationSuccess'));
       await modalApi.close();
       onRefresh();
+      if (
+        saved &&
+        shouldDiscoverMcpOAuth(
+          { ...saved, headers: data.headers, url: data.url },
+          isSuperuser.value,
+          previous,
+        )
+      ) {
+        void detectOAuth(saved);
+      }
     } finally {
       modalApi.unlock();
     }
   },
   onOpenChange(isOpen) {
     if (isOpen) {
+      selection++;
       const data = modalApi.getData<AIMcpResult>();
       formApi.resetForm();
       formApi.setState({
@@ -231,6 +270,7 @@ const [ImportModal, importModalApi] = useVbenModal({
   },
   onOpenChange(isOpen) {
     if (isOpen) {
+      selection++;
       importFormApi.resetForm();
     }
   },

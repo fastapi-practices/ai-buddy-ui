@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { AIMcpOAuthConfigResult, AIMcpResult } from '../../api';
+import type {
+  AIMcpOAuthConfigResult,
+  AIMcpOAuthDiscovery,
+  AIMcpResult,
+} from '../../api';
 import type { AIMcpOAuthFormValues } from './mcp-oauth-params';
 
 import { computed, ref } from 'vue';
@@ -10,11 +14,16 @@ import { $t } from '@vben/locales';
 import { useUserStore } from '@vben/stores';
 
 import { useClipboard } from '@vueuse/core';
-import { Input, message } from 'antdv-next';
+import { Input, message, Popconfirm } from 'antdv-next';
 
 import { useVbenForm } from '#/adapter/form';
 
-import { getAIMcpOAuthConfigApi, updateAIMcpOAuthConfigApi } from '../../api';
+import {
+  discoverAIMcpOAuthApi,
+  getAIMcpOAuthConfigApi,
+  registerAIMcpOAuthApi,
+  updateAIMcpOAuthConfigApi,
+} from '../../api';
 import {
   canConfigureMcpOAuth,
   createAIMcpOAuthPayload,
@@ -34,6 +43,8 @@ const config = ref<AIMcpOAuthConfigResult>();
 const loading = ref(false);
 const loadFailed = ref(false);
 const saving = ref(false);
+const discovery = ref<AIMcpOAuthDiscovery>();
+const manual = ref(false);
 let requestVersion = 0;
 
 const { copy } = useClipboard({ legacy: true });
@@ -45,7 +56,37 @@ const [Form, formApi] = useVbenForm({
   showDefaultActions: false,
 });
 
-async function loadConfig() {
+function showForm() {
+  manual.value = true;
+  modalApi.setState({ showConfirmButton: true });
+}
+
+async function register() {
+  if (
+    !row.value ||
+    saving.value ||
+    config.value?.configured ||
+    !config.value?.redirect_uri ||
+    !discovery.value?.registration_url
+  )
+    return;
+  const version = requestVersion;
+  saving.value = true;
+  modalApi.lock();
+  try {
+    await registerAIMcpOAuthApi(row.value.id, discovery.value);
+    if (version !== requestVersion) return;
+    message.success($t('ui.actionMessage.operationSuccess'));
+    await loadConfig();
+  } catch {
+    if (version === requestVersion) showForm();
+  } finally {
+    saving.value = false;
+    modalApi.unlock();
+  }
+}
+
+async function loadConfig(detected?: AIMcpOAuthDiscovery | null) {
   const currentRow = row.value;
   if (!currentRow || loading.value) {
     return;
@@ -53,7 +94,14 @@ async function loadConfig() {
   const version = ++requestVersion;
   loading.value = true;
   loadFailed.value = false;
-  modalApi.setState({ confirmDisabled: true, loading: true });
+  manual.value = false;
+  config.value = undefined;
+  discovery.value = undefined;
+  modalApi.setState({
+    showConfirmButton: false,
+    confirmDisabled: true,
+    loading: true,
+  });
   try {
     const result = await getAIMcpOAuthConfigApi(currentRow.id);
     if (version !== requestVersion) {
@@ -62,8 +110,23 @@ async function loadConfig() {
     formApi.setState({
       schema: createMcpOAuthSchema(result.has_client_secret),
     });
-    await formApi.setValues(toAIMcpOAuthFormValues(result));
+    const values = toAIMcpOAuthFormValues(result);
+    if (!result.configured) {
+      if (detected === undefined && !currentRow.url?.includes('?')) {
+        detected = await discoverAIMcpOAuthApi(currentRow.id).catch(() => null);
+        if (version !== requestVersion) return;
+      }
+      if (detected) {
+        discovery.value = detected;
+        values.authorization_url = detected.authorization_url;
+        values.token_url = detected.token_url;
+        values.token_endpoint_auth_method = detected.auth_method;
+      }
+    }
+    await formApi.setValues(values);
+    if (version !== requestVersion) return;
     config.value = result;
+    if (!result.configured && !discovery.value?.registration_url) showForm();
   } catch {
     if (version === requestVersion) {
       loadFailed.value = true;
@@ -97,7 +160,13 @@ const [Modal, modalApi] = useVbenModal({
   async onConfirm() {
     const currentRow = row.value;
     const currentConfig = config.value;
-    if (!currentRow || !currentConfig || loading.value || saving.value) {
+    if (
+      !currentRow ||
+      !currentConfig ||
+      !manual.value ||
+      loading.value ||
+      saving.value
+    ) {
       return;
     }
     const version = requestVersion;
@@ -134,11 +203,8 @@ const [Modal, modalApi] = useVbenModal({
         return;
       }
       await formApi.setValues({ client_secret: '' });
-      config.value = undefined;
+      if (version !== requestVersion) return;
       message.success($t('ui.actionMessage.operationSuccess'));
-      if (version !== requestVersion || row.value?.id !== rowId) {
-        return;
-      }
       await loadConfig();
     } catch {
       // 请求错误由统一拦截器提示，保存失败时保留草稿
@@ -148,24 +214,34 @@ const [Modal, modalApi] = useVbenModal({
     }
   },
   async onOpenChange(isOpen) {
-    ++requestVersion;
+    const version = ++requestVersion;
+    discovery.value = undefined;
+    manual.value = false;
     config.value = undefined;
     loadFailed.value = false;
     loading.value = false;
-    modalApi.setState({ confirmDisabled: true, loading: false });
+    modalApi.setState({
+      showConfirmButton: false,
+      confirmDisabled: true,
+      loading: false,
+    });
     await formApi.resetForm();
-    await formApi.setValues(toAIMcpOAuthFormValues());
+    if (version !== requestVersion) return;
     if (!isOpen) {
       row.value = undefined;
       return;
     }
-    row.value = modalApi.getData<AIMcpResult>();
+    const input = modalApi.getData<{
+      discovery?: AIMcpOAuthDiscovery | null;
+      row: AIMcpResult;
+    }>();
+    row.value = input.row;
     if (!row.value || !canConfigureMcpOAuth(row.value, isSuperuser.value)) {
       message.warning(label('unavailable'));
       modalApi.close();
       return;
     }
-    await loadConfig();
+    await loadConfig(input.discovery);
   },
 });
 </script>
@@ -174,11 +250,51 @@ const [Modal, modalApi] = useVbenModal({
   <Modal content-class="px-4 py-4 md:px-5 md:py-5" :title="label('title')">
     <div v-if="loadFailed" class="flex items-center gap-3 py-4">
       <span>{{ label('loadFailed') }}</span>
-      <VbenButton variant="outline" :loading="loading" @click="loadConfig">
+      <VbenButton variant="outline" :loading="loading" @click="loadConfig()">
         {{ label('retry') }}
       </VbenButton>
     </div>
-    <Form v-show="config">
+    <div v-if="config && !manual" class="flex flex-col items-start gap-3">
+      <strong>{{ row?.name }}</strong>
+      <template v-if="config.configured">
+        <span>{{ config.enabled ? label('active') : label('inactive') }}</span>
+        <span class="text-muted-foreground break-all">{{
+          config.authorization_url
+        }}</span>
+        <VbenButton variant="outline" @click="showForm">
+          {{ label('edit') }}
+        </VbenButton>
+      </template>
+      <template v-else-if="discovery?.registration_url">
+        <div class="break-all">
+          {{ label('detected') }} · {{ discovery.issuer }}
+        </div>
+        <span v-if="!config.redirect_uri" class="text-destructive">{{
+          label('redirectMissing')
+        }}</span>
+        <Popconfirm
+          :title="$t('ai-buddy.mcpManage.registerConfirm')"
+          :description="discovery.registration_url"
+          @confirm="register"
+        >
+          <VbenButton :loading="saving" :disabled="!config.redirect_uri">
+            {{ $t('ai-buddy.mcpManage.register') }}
+          </VbenButton>
+        </Popconfirm>
+        <VbenButton variant="link" :disabled="saving" @click="showForm">
+          {{ label('existing') }}
+        </VbenButton>
+      </template>
+    </div>
+    <div
+      v-if="
+        config && manual && !config.configured && !discovery?.registration_url
+      "
+      class="mb-4 text-muted-foreground"
+    >
+      {{ label('manual') }}
+    </div>
+    <Form v-show="config && manual">
       <template #redirect_uri="slotProps">
         <Input
           :id="slotProps.id"

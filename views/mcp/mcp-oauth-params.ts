@@ -79,6 +79,21 @@ export function canConfigureMcpOAuth(
   );
 }
 
+export function shouldDiscoverMcpOAuth(
+  row: Pick<AIMcpResult, 'headers' | 'type' | 'url' | 'user_id'>,
+  isSuperuser: boolean,
+  previous?: Pick<AIMcpResult, 'type' | 'url'>,
+): boolean {
+  if (
+    !canConfigureMcpOAuth(row, isSuperuser) ||
+    row.url?.includes('?') ||
+    Object.keys(row.headers ?? {}).length
+  ) {
+    return false;
+  }
+  return !previous || previous.type !== row.type || previous.url !== row.url;
+}
+
 export function toAIMcpOAuthFormValues(
   config?: AIMcpOAuthConfigResult,
 ): AIMcpOAuthFormValues {

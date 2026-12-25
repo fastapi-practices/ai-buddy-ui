@@ -684,7 +684,7 @@ export async function getAllAIMcpApi() {
 }
 
 export async function createAIMcpApi(data: AIMcpParams) {
-  return requestClient.post<AIActionResult>('/api/v1/mcps', data);
+  return requestClient.post<AIMcpResult>('/api/v1/mcps', data);
 }
 
 export async function importAIMcpApi(data: AIMcpImportParams) {
@@ -1017,6 +1017,15 @@ export interface AIMcpCatalog {
   resources: { name: string; uri: string }[];
 }
 
+export interface AIMcpOAuthDiscovery {
+  issuer: string;
+  authorization_url: string;
+  token_url: string;
+  registration_url: null | string;
+  scopes: string[];
+  auth_method: AIMcpOAuthAuthMethod;
+}
+
 export function inspectAIMcpApi(id: number) {
   return requestClient.post<AIMcpCatalog>(
     `/api/v1/mcps/${id}/inspect`,
@@ -1032,4 +1041,23 @@ export function updateAIMcpToolsApi(
   return requestClient.put<AIActionResult>(`/api/v1/mcps/${id}/tools`, {
     tool_policies: policies,
   });
+}
+
+export function discoverAIMcpOAuthApi(id: number) {
+  return requestClient.post<AIMcpOAuthDiscovery | null>(
+    `/api/v1/mcps/${id}/oauth/discover`,
+    undefined,
+    { timeout: 20000 },
+  );
+}
+
+export function registerAIMcpOAuthApi(
+  id: number,
+  metadata: AIMcpOAuthDiscovery,
+) {
+  return requestClient.post<AIActionResult>(
+    `/api/v1/mcps/${id}/oauth/register`,
+    metadata,
+    { timeout: 35000 },
+  );
 }
