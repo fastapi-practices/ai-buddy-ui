@@ -12,7 +12,7 @@ import { createUploadFormData } from './upload-file';
 export type AIActionResult = null | string;
 export type AIProviderType = 0 | 1 | 2 | 3 | 4 | 5;
 export type AIStatusType = 0 | 1;
-export type AIMcpType = 0 | 1 | 2;
+export type AIMcpType = 1 | 2;
 export type AIMcpOAuthAuthMethod =
   | 'client_secret_basic'
   | 'client_secret_post'
@@ -234,14 +234,16 @@ interface AIMcpQueryParams {
 }
 
 export interface AIMcpParams {
+  sort?: number;
+  category?: null | string;
+  icon?: null | string;
+  tool_policies?: null | Record<string, AIMcpToolPolicy>;
   name: string;
   type: AIMcpType;
+  enabled?: boolean;
   description?: null | string;
-  command?: null | string;
   url?: null | string;
   headers?: null | Record<string, unknown>;
-  args?: null | string[];
-  env?: null | Record<string, unknown>;
   timeout?: number;
   read_timeout?: number;
   tool_prefix?: null | string;
@@ -996,4 +998,38 @@ export async function updateAISubagentApi(pk: number, data: AISubagentParams) {
 
 export async function deleteAISubagentApi(pk: number) {
   return requestClient.delete<AIActionResult>(`/api/v1/subagents/${pk}`);
+}
+
+export type AIMcpToolPolicy = 'allow' | 'ask' | 'deny';
+
+export interface AIMcpCatalog {
+  elapsed_ms: number;
+  tools: {
+    average_ms: null | number;
+    calls: null | number;
+    description: null | string;
+    errors: null | number;
+    name: string;
+    policy: AIMcpToolPolicy;
+    read_only: boolean;
+  }[];
+  prompts: { description: null | string; name: string }[];
+  resources: { name: string; uri: string }[];
+}
+
+export function inspectAIMcpApi(id: number) {
+  return requestClient.post<AIMcpCatalog>(
+    `/api/v1/mcps/${id}/inspect`,
+    undefined,
+    { timeout: 185000 },
+  );
+}
+
+export function updateAIMcpToolsApi(
+  id: number,
+  policies: Record<string, AIMcpToolPolicy>,
+) {
+  return requestClient.put<AIActionResult>(`/api/v1/mcps/${id}/tools`, {
+    tool_policies: policies,
+  });
 }

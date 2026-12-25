@@ -33,13 +33,11 @@ import {
   queryMcpSchema,
   useMcpColumns,
 } from './data';
+import { parseStandardMcpJson } from './mcp-import';
 import { canConfigureMcpOAuth } from './mcp-oauth-params';
-import {
-  createAIMcpPayload,
-  getDefaultMcpType,
-  toAIMcpFormValues,
-} from './mcp-params';
+import { createAIMcpPayload, toAIMcpFormValues } from './mcp-params';
 import OAuthConfigModal from './oauth-config-modal.vue';
+import ToolModal from './tool-modal.vue';
 
 const userStore = useUserStore();
 const isSuperuser = computed(() =>
@@ -114,6 +112,10 @@ function onActionClick({ code, row }: OnActionClickParams<AIMcpResult>) {
       modalApi.setData(row).open();
       break;
     }
+    case 'inspect': {
+      toolModalApi.setData({ row, editable: isSuperuser.value }).open();
+      break;
+    }
     case 'oauth': {
       if (canConfigureMcpOAuth(row, isSuperuser.value)) {
         oauthModalApi.setData(row).open();
@@ -123,6 +125,11 @@ function onActionClick({ code, row }: OnActionClickParams<AIMcpResult>) {
   }
 }
 
+const [ToolsModal, toolModalApi] = useVbenModal({
+  connectedComponent: ToolModal,
+  destroyOnClose: true,
+});
+
 const [OAuthModal, oauthModalApi] = useVbenModal({
   connectedComponent: OAuthConfigModal,
   destroyOnClose: true,
@@ -131,7 +138,7 @@ const [OAuthModal, oauthModalApi] = useVbenModal({
 const [Form, formApi] = useVbenForm({
   layout: 'vertical',
   showDefaultActions: false,
-  schema: createMcpSchema(isSuperuser.value),
+  schema: createMcpSchema(),
 });
 
 const formData = ref<AIMcpResult>();
@@ -154,9 +161,7 @@ const [Modal, modalApi] = useVbenModal({
 
     try {
       const values = await formApi.getValues<AIMcpFormValues>();
-      const data = createAIMcpPayload(values, {
-        isSuperuser: isSuperuser.value,
-      });
+      const data = createAIMcpPayload(values);
       await (formData.value?.id
         ? updateAIMcpApi(formData.value.id, data)
         : createAIMcpApi(data));
@@ -172,18 +177,14 @@ const [Modal, modalApi] = useVbenModal({
       const data = modalApi.getData<AIMcpResult>();
       formApi.resetForm();
       formApi.setState({
-        schema: createMcpSchema(isSuperuser.value, data?.type),
+        schema: createMcpSchema(!data?.user_id),
       });
       if (data) {
         formData.value = data;
         formApi.setValues(toAIMcpFormValues(data));
       } else {
         formData.value = undefined;
-        formApi.setValues(
-          toAIMcpFormValues(undefined, {
-            defaultType: getDefaultMcpType(isSuperuser.value),
-          }),
-        );
+        formApi.setValues(toAIMcpFormValues());
       }
     }
   },
@@ -209,6 +210,7 @@ const [ImportModal, importModalApi] = useVbenModal({
 
     importModalApi.lock();
     try {
+      parseStandardMcpJson(jsonText);
       const result = await importAIMcpApi({ config: jsonText });
       if (result.created > 0) {
         message.success($t('ai-buddy.mcpManage.imported', [result.created]));
@@ -260,5 +262,6 @@ const [ImportModal, importModalApi] = useVbenModal({
       <ImportForm />
     </ImportModal>
     <OAuthModal />
+    <ToolsModal @saved="onRefresh" />
   </Page>
 </template>

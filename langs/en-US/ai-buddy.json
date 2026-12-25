@@ -22,6 +22,27 @@
     "unavailable": "The current default model is unavailable. Select another and save"
   },
   "mcpManage": {
+    "inspectFailed": "Connection failed. Check the server and your account authorization.",
+    "category": "Category",
+    "icon": "Icon character",
+    "sort": "Order",
+    "inspect": "Test & tools",
+    "connected": "Connected",
+    "allow": "Allow",
+    "ask": "Ask every time",
+    "inherit": "Inherit",
+    "fallback": "Default for other tools",
+    "readOnly": "Read only",
+    "mayWrite": "May write",
+    "today": "Calls today",
+    "errors": "Failures",
+    "average": "Avg. latency",
+    "prompts": "Prompts",
+    "resources": "Resources",
+    "status": "Status",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enabledHelp": "Users with access can use enabled servers directly or sign in with their own account.",
     "imported": "Imported {0} MCP servers",
     "skipped": "Skipped duplicates: {0}",
     "empty": "No MCP servers to import",
@@ -60,7 +81,7 @@
       "scopeHelp": "Separate multiple scopes with spaces."
     },
     "prefixHelp": "Use a prefix to distinguish tools with the same name across MCP servers.",
-    "importHelp": "Supports mcpServers configurations from clients such as Claude Desktop and Cursor."
+    "importHelp": "Supports SSE and Streamable HTTP. Import STDIO servers in the desktop app."
   },
   "model": "Providers & Models",
   "modelManage": {

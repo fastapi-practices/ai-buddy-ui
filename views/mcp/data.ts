@@ -7,23 +7,12 @@ import { $t } from '@vben/locales';
 
 import { ownerColumn } from '../owner';
 import { canConfigureMcpOAuth } from './mcp-oauth-params';
-import { getDefaultMcpType, MCP_STDIO_TYPE } from './mcp-params';
+import { MCP_STREAMABLE_HTTP_TYPE } from './mcp-params';
 
 export const MCP_TYPE_OPTIONS = [
-  { label: 'stdio', value: 0 },
   { label: 'SSE', value: 1 },
   { label: 'Streamable HTTP', value: 2 },
 ];
-
-export function getMcpTypeOptions(
-  isSuperuser: boolean,
-  currentType?: AIMcpType | number,
-) {
-  if (isSuperuser || currentType === MCP_STDIO_TYPE) {
-    return MCP_TYPE_OPTIONS;
-  }
-  return MCP_TYPE_OPTIONS.filter((item) => item.value !== MCP_STDIO_TYPE);
-}
 
 export function getMcpTypeLabel(type: AIMcpType | number) {
   return (
@@ -61,6 +50,8 @@ export function useMcpColumns(
       width: 60,
     },
     { field: 'name', title: '名称', width: 180, align: 'left' },
+    { field: 'category', title: $t('ai-buddy.mcpManage.category'), width: 110 },
+    { field: 'sort', title: $t('ai-buddy.mcpManage.sort'), width: 76 },
     ownerColumn(),
     {
       field: 'type',
@@ -69,6 +60,17 @@ export function useMcpColumns(
       formatter: ({ cellValue }) => getMcpTypeLabel(cellValue),
     },
     { field: 'description', title: '描述', align: 'left' },
+    {
+      field: 'enabled',
+      title: $t('ai-buddy.mcpManage.status'),
+      width: 88,
+      formatter: ({ cellValue }) =>
+        $t(
+          cellValue
+            ? 'ai-buddy.mcpManage.enabled'
+            : 'ai-buddy.mcpManage.disabled',
+        ),
+    },
     {
       field: 'created_time',
       title: $t('common.table.created_time'),
@@ -84,31 +86,39 @@ export function useMcpColumns(
       title: $t('common.table.operation'),
       align: 'center',
       fixed: 'right',
-      width: 240,
+      width: 320,
       cellRender: {
         attrs: {
           onClick: onActionClick,
         },
         name: 'CellOperation',
         options: [
-          'edit',
+          {
+            code: 'inspect',
+            show: (row: AIMcpResult) => row.user_id === 0,
+            text: $t('ai-buddy.mcpManage.inspect'),
+          },
+          {
+            code: 'edit',
+            show: (row: AIMcpResult) => isSuperuser() || row.user_id !== 0,
+          },
           {
             code: 'oauth',
             show: (row: AIMcpResult) =>
               canConfigureMcpOAuth(row, isSuperuser()),
             text: $t('ai-buddy.mcpManage.oauth.action'),
           },
-          'delete',
+          {
+            code: 'delete',
+            show: (row: AIMcpResult) => isSuperuser() || row.user_id !== 0,
+          },
         ],
       },
     },
   ];
 }
 
-export function createMcpSchema(
-  isSuperuser: boolean,
-  currentType?: AIMcpType | number,
-): VbenFormSchema[] {
+export function createMcpSchema(system = true): VbenFormSchema[] {
   return [
     {
       component: 'Input',
@@ -120,9 +130,9 @@ export function createMcpSchema(
       component: 'Select',
       componentProps: {
         class: 'w-full',
-        options: getMcpTypeOptions(isSuperuser, currentType),
+        options: MCP_TYPE_OPTIONS,
       },
-      defaultValue: getDefaultMcpType(isSuperuser),
+      defaultValue: MCP_STREAMABLE_HTTP_TYPE,
       fieldName: 'type',
       label: '类型',
       rules: 'required',
@@ -134,56 +144,55 @@ export function createMcpSchema(
     },
     {
       component: 'Input',
-      dependencies: {
-        show: (values) => values.type === 0,
-        required: (values) => values.type === 0,
-        triggerFields: ['type'],
-      },
-      fieldName: 'command',
-      label: '命令',
+      componentProps: { maxlength: 32 },
+      fieldName: 'category',
+      label: $t('ai-buddy.mcpManage.category'),
     },
     {
       component: 'Input',
-      componentProps: {
-        placeholder: '空格分隔参数',
-      },
-      dependencies: {
-        show: (values) => values.type === 0,
-        triggerFields: ['type'],
-      },
-      fieldName: 'argsText',
-      label: '参数',
+      componentProps: { maxlength: 16 },
+      fieldName: 'icon',
+      label: $t('ai-buddy.mcpManage.icon'),
     },
     {
-      component: 'Textarea',
+      component: 'InputNumber',
       componentProps: {
-        placeholder: '{"KEY":"VALUE"}',
+        min: 0,
+        max: 2147483647,
+        precision: 0,
+        class: 'w-full',
+      },
+      fieldName: 'sort',
+      label: $t('ai-buddy.mcpManage.sort'),
+    },
+    {
+      component: 'RadioGroup',
+      componentProps: {
+        buttonStyle: 'solid',
+        optionType: 'button',
+        options: [
+          { label: $t('ai-buddy.mcpManage.enabled'), value: true },
+          { label: $t('ai-buddy.mcpManage.disabled'), value: false },
+        ],
       },
       dependencies: {
-        show: (values) => values.type === 0,
+        show: () => system,
         triggerFields: ['type'],
       },
-      fieldName: 'envText',
-      label: '环境变量',
+      fieldName: 'enabled',
+      help: $t('ai-buddy.mcpManage.enabledHelp'),
+      label: $t('ai-buddy.mcpManage.status'),
     },
     {
       component: 'Input',
-      dependencies: {
-        show: (values) => values.type !== 0,
-        required: (values) => values.type !== 0,
-        triggerFields: ['type'],
-      },
       fieldName: 'url',
+      rules: 'required',
       label: '端点链接',
     },
     {
       component: 'Textarea',
       componentProps: {
         placeholder: '{"Authorization":"Bearer xxx"}',
-      },
-      dependencies: {
-        show: (values) => values.type !== 0,
-        triggerFields: ['type'],
       },
       fieldName: 'headersText',
       label: '请求头',
@@ -247,11 +256,7 @@ export const importMcpSchema: VbenFormSchema[] = [
       placeholder: `{
   "mcpServers": {
     "github": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_TOKEN"
-      }
+      "url": "https://api.githubcopilot.com/mcp/"
     }
   }
 }`,

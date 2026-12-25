@@ -3,33 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { parseStandardMcpJson } from './mcp-import';
 
 describe('parseStandardMcpJson', () => {
-  it('parses Claude Desktop mcpServers stdio config', () => {
-    expect(
-      parseStandardMcpJson(`{
-        "mcpServers": {
-          "github": {
-            "command": "npx",
-            "args": ["-y", "@modelcontextprotocol/server-github"],
-            "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_TOKEN" }
-          }
-        }
-      }`),
-    ).toEqual([
-      {
-        name: 'github',
-        type: 0,
-        description: null,
-        command: 'npx',
-        args: ['-y', '@modelcontextprotocol/server-github'],
-        env: { GITHUB_PERSONAL_ACCESS_TOKEN: 'YOUR_TOKEN' },
-        url: null,
-        headers: null,
-        timeout: 5,
-        read_timeout: 300,
-        tool_prefix: null,
-        include_instructions: false,
-      },
-    ]);
+  it('keeps local commands out of remote imports', () => {
+    expect(() =>
+      parseStandardMcpJson('{"mcpServers":{"local":{"command":"uvx"}}}'),
+    ).toThrow('请在桌面客户端导入');
   });
 
   it('parses sse and streamable http servers', () => {
@@ -52,9 +29,6 @@ describe('parseStandardMcpJson', () => {
         name: 'sse-server',
         type: 1,
         description: null,
-        command: null,
-        args: null,
-        env: null,
         url: 'https://example.com/events',
         headers: { Authorization: 'Bearer x' },
         timeout: 5,
@@ -66,9 +40,6 @@ describe('parseStandardMcpJson', () => {
         name: 'http-server',
         type: 2,
         description: null,
-        command: null,
-        args: null,
-        env: null,
         url: 'https://example.com/mcp',
         headers: null,
         timeout: 5,
@@ -97,22 +68,10 @@ describe('parseStandardMcpJson', () => {
     ]);
   });
 
-  it('parses a single server object and a bare server map', () => {
+  it('parses a single remote server', () => {
     expect(
-      parseStandardMcpJson(`{
-        "name": "local",
-        "command": "uvx",
-        "args": "mcp-server-fetch"
-      }`),
-    ).toMatchObject([
-      { name: 'local', type: 0, command: 'uvx', args: ['mcp-server-fetch'] },
-    ]);
-
-    expect(
-      parseStandardMcpJson(`{
-        "fetch": { "command": "uvx", "args": ["mcp-server-fetch"] }
-      }`),
-    ).toMatchObject([{ name: 'fetch', type: 0, command: 'uvx' }]);
+      parseStandardMcpJson('{"name":"docs","url":"https://example.com/mcp"}'),
+    ).toMatchObject([{ name: 'docs', type: 2 }]);
   });
 
   it('skips inMemory servers and maps extra fields', () => {
@@ -121,7 +80,7 @@ describe('parseStandardMcpJson', () => {
         "mcpServers": {
           "memory": { "type": "inMemory" },
           "docs": {
-            "command": "npx",
+            "url": "https://example.com/mcp",
             "description": "  demo  ",
             "timeout": 8,
             "readTimeout": 120,
@@ -133,12 +92,9 @@ describe('parseStandardMcpJson', () => {
     ).toEqual([
       {
         name: 'docs',
-        type: 0,
+        type: 2,
         description: 'demo',
-        command: 'npx',
-        args: null,
-        env: null,
-        url: null,
+        url: 'https://example.com/mcp',
         headers: null,
         timeout: 8,
         read_timeout: 120,
@@ -146,36 +102,6 @@ describe('parseStandardMcpJson', () => {
         include_instructions: true,
       },
     ]);
-  });
-
-  it('rejects stdio servers when allowStdio is false', () => {
-    expect(() =>
-      parseStandardMcpJson(
-        `{
-          "mcpServers": {
-            "github": {
-              "command": "npx",
-              "args": ["-y", "@modelcontextprotocol/server-github"]
-            }
-          }
-        }`,
-        { allowStdio: false },
-      ),
-    ).toThrow('github 为 stdio 类型，仅超级管理员可以使用');
-
-    expect(
-      parseStandardMcpJson(
-        `{
-          "mcpServers": {
-            "http-server": {
-              "type": "http",
-              "url": "https://example.com/mcp"
-            }
-          }
-        }`,
-        { allowStdio: false },
-      ),
-    ).toMatchObject([{ name: 'http-server', type: 2 }]);
   });
 
   it('rejects invalid json and missing transport fields', () => {
@@ -186,6 +112,6 @@ describe('parseStandardMcpJson', () => {
     );
     expect(() =>
       parseStandardMcpJson('{"mcpServers":{"bad":{"type":"stdio"}}}'),
-    ).toThrow('bad 缺少 command');
+    ).toThrow('bad 为 STDIO 服务，请在桌面客户端导入');
   });
 });

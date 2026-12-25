@@ -1,35 +1,15 @@
 import type { AIMcpParams, AIMcpResult, AIMcpType } from '../../api';
 
-export const MCP_STDIO_TYPE: AIMcpType = 0;
 export const MCP_STREAMABLE_HTTP_TYPE: AIMcpType = 2;
 
-export function getDefaultMcpType(isSuperuser: boolean): AIMcpType {
-  return isSuperuser ? MCP_STDIO_TYPE : MCP_STREAMABLE_HTTP_TYPE;
-}
-
-export function assertCanUseStdioMcp(
-  type: AIMcpType | number,
-  isSuperuser: boolean,
-  name?: string,
-) {
-  if (Number(type) !== MCP_STDIO_TYPE || isSuperuser) {
-    return;
-  }
-
-  throw new Error(
-    name
-      ? `${name} 为 stdio 类型，仅超级管理员可以使用`
-      : '仅超级管理员可以使用 stdio MCP',
-  );
-}
-
 export interface AIMcpFormValues {
+  category?: null | string;
+  icon?: null | string;
+  sort?: number;
   name: string;
   type: AIMcpType;
+  enabled?: boolean;
   description?: null | string;
-  command?: null | string;
-  argsText?: null | string;
-  envText?: null | string;
   url?: null | string;
   headersText?: null | string;
   timeout?: number;
@@ -54,25 +34,16 @@ function parseJsonObject(
   return parsed as Record<string, unknown>;
 }
 
-function parseArgs(value: null | string | undefined): null | string[] {
-  const trimmed = value?.trim();
-  if (!trimmed) {
-    return null;
-  }
-  return trimmed.split(/\s+/).filter(Boolean);
-}
-
-export function toAIMcpFormValues(
-  row?: AIMcpResult,
-  options?: { defaultType?: AIMcpType },
-): AIMcpFormValues {
+export function toAIMcpFormValues(row?: AIMcpResult): AIMcpFormValues {
+  const type = row?.type ?? MCP_STREAMABLE_HTTP_TYPE;
   return {
     name: row?.name ?? '',
-    type: row?.type ?? options?.defaultType ?? MCP_STDIO_TYPE,
+    category: row?.category ?? '',
+    icon: row?.icon ?? '',
+    sort: row?.sort ?? 0,
+    type,
+    enabled: row?.enabled ?? true,
     description: row?.description ?? '',
-    command: row?.command ?? '',
-    argsText: row?.args?.join(' ') ?? '',
-    envText: row?.env ? JSON.stringify(row.env, null, 2) : '',
     url: row?.url ?? '',
     headersText: row?.headers ? JSON.stringify(row.headers, null, 2) : '',
     timeout: row?.timeout ?? 5,
@@ -82,23 +53,20 @@ export function toAIMcpFormValues(
   };
 }
 
-export function createAIMcpPayload(
-  values: AIMcpFormValues,
-  options?: { isSuperuser?: boolean },
-): AIMcpParams {
+export function createAIMcpPayload(values: AIMcpFormValues): AIMcpParams {
   const type = Number(values.type) as AIMcpType;
-  assertCanUseStdioMcp(type, options?.isSuperuser !== false);
-  const isStdio = type === MCP_STDIO_TYPE;
+  if (type !== 1 && type !== 2) throw new Error('STDIO 服务请在桌面客户端配置');
 
   return {
     name: values.name.trim(),
+    category: values.category?.trim() || null,
+    icon: values.icon?.trim() || null,
+    sort: values.sort ?? 0,
     type,
+    enabled: values.enabled ?? true,
     description: values.description?.trim() || null,
-    command: isStdio ? values.command?.trim() || null : null,
-    args: isStdio ? parseArgs(values.argsText) : null,
-    env: isStdio ? parseJsonObject(values.envText, '环境变量') : null,
-    url: isStdio ? null : values.url?.trim() || null,
-    headers: isStdio ? null : parseJsonObject(values.headersText, '请求头'),
+    url: values.url?.trim() || null,
+    headers: parseJsonObject(values.headersText, '请求头'),
     timeout: values.timeout ?? 5,
     read_timeout: values.read_timeout ?? 300,
     tool_prefix: values.tool_prefix?.trim() || null,

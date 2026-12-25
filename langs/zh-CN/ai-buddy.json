@@ -22,6 +22,27 @@
     "unavailable": "当前默认模型不可用，请重新选择并保存"
   },
   "mcpManage": {
+    "inspectFailed": "连接失败，请检查服务状态和个人授权",
+    "category": "分类",
+    "icon": "图标字符",
+    "sort": "排序",
+    "inspect": "测试与工具",
+    "connected": "连接成功",
+    "allow": "允许",
+    "ask": "每次确认",
+    "inherit": "跟随默认",
+    "fallback": "未单独设置的工具",
+    "readOnly": "只读",
+    "mayWrite": "可能写入",
+    "today": "今日调用",
+    "errors": "失败",
+    "average": "平均耗时",
+    "prompts": "提示词",
+    "resources": "资源",
+    "status": "状态",
+    "enabled": "启用",
+    "disabled": "停用",
+    "enabledHelp": "启用后，共享范围内的用户可直接调用或用个人账号授权",
     "imported": "已导入 {0} 个 MCP",
     "skipped": "已跳过重名：{0}",
     "empty": "没有可导入的 MCP",
@@ -60,7 +81,7 @@
       "scopeHelp": "多个授权范围用空格分隔"
     },
     "prefixHelp": "多个 MCP 提供同名工具时，用前缀区分",
-    "importHelp": "支持 Claude Desktop、Cursor 等客户端的 mcpServers 配置"
+    "importHelp": "支持 SSE 和 Streamable HTTP。本机 STDIO 服务请在桌面客户端导入"
   },
   "model": "供应商与模型",
   "modelManage": {

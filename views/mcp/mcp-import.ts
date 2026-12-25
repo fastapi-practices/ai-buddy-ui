@@ -1,7 +1,5 @@
 import type { AIMcpParams, AIMcpType } from '../../api';
 
-import { assertCanUseStdioMcp } from './mcp-params';
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
@@ -75,21 +73,6 @@ function extractServerMap(parsed: unknown): Record<string, unknown> {
   throw new Error('未识别到标准 MCP 配置，请使用 mcpServers 格式');
 }
 
-function toArgs(value: unknown, name: string): null | string[] {
-  if (value === null || value === undefined || value === '') {
-    return null;
-  }
-  if (Array.isArray(value)) {
-    const args = value.map(String).filter((item) => item.trim());
-    return args.length > 0 ? args : null;
-  }
-  if (typeof value === 'string') {
-    const args = value.trim().split(/\s+/).filter(Boolean);
-    return args.length > 0 ? args : null;
-  }
-  throw new Error(`${name} 的 args 必须是数组或字符串`);
-}
-
 function toObject(
   value: unknown,
   field: string,
@@ -139,14 +122,20 @@ function isSkippedType(value: unknown): boolean {
 }
 
 function resolveType(config: Record<string, unknown>, name: string): AIMcpType {
-  if (config.type === 0 || config.type === 1 || config.type === 2) {
+  if (
+    config.type === 0 ||
+    normalizeType(config.type) === 'stdio' ||
+    'command' in config ||
+    'env' in config ||
+    'args' in config
+  ) {
+    throw new Error(name + ' 为 STDIO 服务，请在桌面客户端导入');
+  }
+  if (config.type === 1 || config.type === 2) {
     return config.type;
   }
 
   const type = normalizeType(config.type);
-  if (type === 'stdio') {
-    return 0;
-  }
   if (type === 'sse') {
     return 1;
   }
@@ -157,22 +146,17 @@ function resolveType(config: Record<string, unknown>, name: string): AIMcpType {
     throw new Error(`${name} 使用了不支持的类型 ${String(config.type)}`);
   }
 
-  if (typeof config.command === 'string' && config.command.trim()) {
-    return 0;
-  }
-
   const url = pickUrl(config);
   if (url) {
     return /\/sse(\b|\/|$)/i.test(url) ? 1 : 2;
   }
 
-  throw new Error(`${name} 缺少 command 或 url`);
+  throw new Error(`${name} 缺少 url`);
 }
 
 function toAIMcpParams(
   key: string,
   config: Record<string, unknown>,
-  allowStdio: boolean,
 ): AIMcpParams {
   const name = pickString(config.name) ?? key.trim();
   if (!name) {
@@ -180,15 +164,8 @@ function toAIMcpParams(
   }
 
   const type = resolveType(config, name);
-  assertCanUseStdioMcp(type, allowStdio, name);
-  const isStdio = type === 0;
-  const command = pickString(config.command);
   const url = pickUrl(config);
-
-  if (isStdio && !command) {
-    throw new Error(`${name} 缺少 command`);
-  }
-  if (!isStdio && !url) {
+  if (!url) {
     throw new Error(`${name} 缺少 url`);
   }
 
@@ -196,11 +173,8 @@ function toAIMcpParams(
     name,
     type,
     description: pickString(config.description),
-    command: isStdio ? command : null,
-    args: isStdio ? toArgs(config.args, name) : null,
-    env: isStdio ? toObject(config.env, '环境变量', name) : null,
-    url: isStdio ? null : url,
-    headers: isStdio ? null : toObject(config.headers, '请求头', name),
+    url,
+    headers: toObject(config.headers, '请求头', name),
     timeout: toNumber(config.timeout, 5),
     read_timeout: toNumber(config.read_timeout ?? config.readTimeout, 300),
     tool_prefix: pickString(config.tool_prefix ?? config.toolPrefix),
@@ -210,16 +184,11 @@ function toAIMcpParams(
   };
 }
 
-export function parseStandardMcpJson(
-  raw: string,
-  options?: { allowStdio?: boolean },
-): AIMcpParams[] {
+export function parseStandardMcpJson(raw: string): AIMcpParams[] {
   const trimmed = raw.trim();
   if (!trimmed) {
     throw new Error('请粘贴 MCP JSON 配置');
   }
-
-  const allowStdio = options?.allowStdio !== false;
 
   let parsed: unknown;
   try {
@@ -238,7 +207,7 @@ export function parseStandardMcpJson(
     if (isSkippedType(value.type)) {
       continue;
     }
-    payloads.push(toAIMcpParams(key, value, allowStdio));
+    payloads.push(toAIMcpParams(key, value));
   }
 
   if (payloads.length === 0) {
