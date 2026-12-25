@@ -1,5 +1,9 @@
 import type { VbenFormSchema } from '#/adapter/form';
 
+import { h } from 'vue';
+
+import { $t } from '@vben/locales';
+
 import {
   AI_BUDDY_AGENT_DURABILITY_ENABLED,
   AI_BUDDY_AGENT_DURABILITY_RECOVERY_ENABLED,
@@ -53,24 +57,38 @@ const SWITCH_OPTIONS = [
   { label: '关闭', value: 'false' },
 ];
 
+function apiKeyLink(href: string) {
+  return () =>
+    h(
+      'a',
+      {
+        class: 'text-primary text-xs whitespace-nowrap hover:underline',
+        href,
+        rel: 'noopener noreferrer',
+        target: '_blank',
+      },
+      $t('ai-buddy.configHelp.getKey'),
+    );
+}
+
 export const searchEngineSchema: VbenFormSchema[] = [
   {
     component: 'InputPassword',
-    description: '用于 Exa 联网搜索。获取 https://dashboard.exa.ai',
     fieldName: AI_BUDDY_EXA_API_KEY,
     label: 'Exa API Key',
+    suffix: apiKeyLink('https://dashboard.exa.ai'),
   },
   {
     component: 'InputPassword',
-    description: '用于 Tavily 联网搜索。获取 https://app.tavily.com/home',
     fieldName: AI_BUDDY_TAVILY_API_KEY,
     label: 'Tavily API Key',
+    suffix: apiKeyLink('https://app.tavily.com/home'),
   },
   {
     component: 'InputPassword',
-    description: '用于 Keenable 联网搜索。获取 https://keenable.ai',
     fieldName: AI_BUDDY_KEENABLE_API_KEY,
     label: 'Keenable API Key',
+    suffix: apiKeyLink('https://keenable.ai'),
   },
 ];
 
@@ -83,8 +101,8 @@ export const ragStoreSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 500,
-    description: '单个知识切片的最大字符数，过大容易超出向量模型的上下文长度',
     fieldName: AI_BUDDY_RAG_CHUNK_CHARS,
+    help: $t('ai-buddy.configHelp.chunkSize'),
     label: '切片长度',
   },
   {
@@ -95,8 +113,8 @@ export const ragStoreSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 80,
-    description: '相邻切片的重复字符数，保留少量重叠可避免切断跨切片的语义',
     fieldName: AI_BUDDY_RAG_CHUNK_OVERLAP,
+    help: $t('ai-buddy.configHelp.overlap'),
     label: '切片重叠',
   },
   {
@@ -107,9 +125,8 @@ export const ragStoreSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 6,
-    description:
-      '每次检索召回的知识片段数量，越大上下文越丰富但更慢、更耗 token',
     fieldName: AI_BUDDY_RAG_TOP_K,
+    help: $t('ai-buddy.configHelp.retrieval'),
     label: '检索条数',
   },
 ];
@@ -123,8 +140,8 @@ export const ragLimitSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 200,
-    description: '单次知识导入允许的最大文件数',
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_FILES,
+    help: $t('ai-buddy.configHelp.perImport'),
     label: '知识文件数上限',
   },
   {
@@ -135,8 +152,8 @@ export const ragLimitSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 104_857_600,
-    description: '单次知识导入允许的最大总字节数',
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_TOTAL_BYTES,
+    help: $t('ai-buddy.configHelp.totalBytes'),
     label: '知识总量上限',
   },
   {
@@ -147,8 +164,8 @@ export const ragLimitSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 200,
-    description: '单个 PDF 文档允许解析的最大页数',
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_PDF_PAGES,
+    help: $t('ai-buddy.configHelp.pdfPages'),
     label: 'PDF 页数上限',
   },
   {
@@ -159,8 +176,8 @@ export const ragLimitSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 200,
-    description: '单次知识导入允许解析的最大图片数',
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_IMAGES,
+    help: $t('ai-buddy.configHelp.perImport'),
     label: '知识图片数上限',
   },
   {
@@ -171,8 +188,8 @@ export const ragLimitSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 20_971_520,
-    description: '单张知识图片允许的最大字节数',
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_IMAGE_BYTES,
+    help: $t('ai-buddy.configHelp.imageBytes'),
     label: '知识图片字节上限',
   },
   {
@@ -183,8 +200,8 @@ export const ragLimitSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 40_000_000,
-    description: '单次知识导入允许解析的图片像素总数',
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_IMAGE_PIXELS,
+    help: $t('ai-buddy.configHelp.imagePixels'),
     label: '知识图片像素上限',
   },
   {
@@ -195,8 +212,8 @@ export const ragLimitSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 300,
-    description: '知识 OCR 识别的超时秒数',
     fieldName: AI_BUDDY_OCR_TIMEOUT_SECONDS,
+    help: $t('ai-buddy.configHelp.seconds'),
     label: 'OCR 超时',
   },
 ];
@@ -213,6 +230,7 @@ export const ragEmbedSchema: VbenFormSchema[] = [
     },
     defaultValue: 'remote',
     fieldName: AI_BUDDY_EMBEDDING_BACKEND,
+    help: $t('ai-buddy.configHelp.embedding'),
     label: '向量化方式',
   },
   {
@@ -226,8 +244,8 @@ export const ragEmbedSchema: VbenFormSchema[] = [
       show: (values) => values[AI_BUDDY_EMBEDDING_BACKEND] === 'onnx',
       triggerFields: [AI_BUDDY_EMBEDDING_BACKEND],
     },
-    description: '未下载的模型需先下载才能保存，切换模型会重建全部知识索引',
     fieldName: AI_BUDDY_ONNX_EMBEDDING_MODEL,
+    help: $t('ai-buddy.configHelp.download'),
     modelPropName: 'value',
     formItemClass:
       'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
@@ -252,6 +270,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
     },
     defaultValue: 'native',
     fieldName: AI_BUDDY_DOCUMENT_EXTRACT_BACKEND,
+    help: $t('ai-buddy.configHelp.mistral'),
     label: '抽取方式',
   },
   {
@@ -261,9 +280,8 @@ export const ragExtractSchema: VbenFormSchema[] = [
         values[AI_BUDDY_DOCUMENT_EXTRACT_BACKEND] === 'unstructured',
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
-    description:
-      '空则使用官方托管地址，密钥获取 https://platform.unstructured.io',
     fieldName: AI_BUDDY_UNSTRUCTURED_API_URL,
+    help: $t('ai-buddy.configHelp.officialUrl'),
     label: 'Unstructured URL',
   },
   {
@@ -275,6 +293,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
     },
     fieldName: AI_BUDDY_UNSTRUCTURED_API_KEY,
     label: 'Unstructured Key',
+    suffix: apiKeyLink('https://platform.unstructured.io'),
   },
   {
     component: 'Input',
@@ -283,8 +302,8 @@ export const ragExtractSchema: VbenFormSchema[] = [
         values[AI_BUDDY_DOCUMENT_EXTRACT_BACKEND] === 'markitdown',
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
-    description: '可留空走本地解析，开通 https://portal.azure.com',
     fieldName: AI_BUDDY_MARKITDOWN_DOCINTEL_ENDPOINT,
+    help: $t('ai-buddy.configHelp.localParsing'),
     label: 'Azure 文档智能 Endpoint',
   },
   {
@@ -296,6 +315,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
     },
     fieldName: AI_BUDDY_MARKITDOWN_DOCINTEL_API_KEY,
     label: 'Azure 文档智能 Key',
+    suffix: apiKeyLink('https://portal.azure.com'),
   },
   {
     component: 'InputPassword',
@@ -303,9 +323,9 @@ export const ragExtractSchema: VbenFormSchema[] = [
       show: (values) => values[AI_BUDDY_DOCUMENT_EXTRACT_BACKEND] === 'mineru',
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
-    description: '获取 https://mineru.net/apiManage/token',
     fieldName: AI_BUDDY_MINERU_API_KEY,
     label: 'MinerU Token',
+    suffix: apiKeyLink('https://mineru.net/apiManage/token'),
   },
   {
     component: 'Input',
@@ -314,7 +334,6 @@ export const ragExtractSchema: VbenFormSchema[] = [
         values[AI_BUDDY_DOCUMENT_EXTRACT_BACKEND] === 'open_mineru',
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
-    description: '例如 http://127.0.0.1:8000',
     fieldName: AI_BUDDY_OPEN_MINERU_API_URL,
     label: 'Open MinerU URL',
   },
@@ -334,8 +353,8 @@ export const ragExtractSchema: VbenFormSchema[] = [
       show: (values) => values[AI_BUDDY_DOCUMENT_EXTRACT_BACKEND] === 'doc2x',
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
-    description: '空则使用官方地址，密钥获取 https://open.noedgeai.com',
     fieldName: AI_BUDDY_DOC2X_API_URL,
+    help: $t('ai-buddy.configHelp.officialUrl'),
     label: 'Doc2X URL',
   },
   {
@@ -346,6 +365,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
     },
     fieldName: AI_BUDDY_DOC2X_API_KEY,
     label: 'Doc2X Key',
+    suffix: apiKeyLink('https://open.noedgeai.com'),
   },
 ];
 
@@ -376,8 +396,8 @@ export const ragOcrSchema: VbenFormSchema[] = [
       show: (values) => values[AI_BUDDY_OCR_BACKEND] === 'onnx',
       triggerFields: [AI_BUDDY_OCR_BACKEND],
     },
-    description: '未下载的模型需先下载才能保存',
     fieldName: 'ocr_onnx_model',
+    help: $t('ai-buddy.configHelp.download'),
     modelPropName: 'value',
     formItemClass:
       'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
@@ -389,8 +409,8 @@ export const ragOcrSchema: VbenFormSchema[] = [
       show: (values) => values[AI_BUDDY_OCR_BACKEND] === 'paddleocr',
       triggerFields: [AI_BUDDY_OCR_BACKEND],
     },
-    description: '空则使用本机 paddleocr，需先下载模型',
     fieldName: AI_BUDDY_PADDLEOCR_API_URL,
+    help: $t('ai-buddy.configHelp.localOcr'),
     label: 'PaddleOCR URL',
   },
   {
@@ -406,8 +426,8 @@ export const ragOcrSchema: VbenFormSchema[] = [
         !String(values[AI_BUDDY_PADDLEOCR_API_URL] || '').trim(),
       triggerFields: [AI_BUDDY_OCR_BACKEND, AI_BUDDY_PADDLEOCR_API_URL],
     },
-    description: '未下载的模型需先下载才能保存',
     fieldName: 'paddleocr_model',
+    help: $t('ai-buddy.configHelp.download'),
     modelPropName: 'value',
     formItemClass:
       'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
@@ -431,19 +451,19 @@ export const ragMistralSchema: VbenFormSchema[] = [
       show: isMistralBackend,
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND, AI_BUDDY_OCR_BACKEND],
     },
-    description:
-      '空则使用官方地址，密钥获取 https://console.mistral.ai/api-keys',
     fieldName: AI_BUDDY_MISTRAL_API_URL,
+    help: $t('ai-buddy.configHelp.officialUrl'),
     label: 'Mistral URL',
   },
   {
     component: 'InputPassword',
     dependencies: {
       show: isMistralBackend,
-      triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
+      triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND, AI_BUDDY_OCR_BACKEND],
     },
     fieldName: AI_BUDDY_MISTRAL_API_KEY,
     label: 'Mistral Key',
+    suffix: apiKeyLink('https://console.mistral.ai/api-keys'),
   },
 ];
 
@@ -492,9 +512,8 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 40,
-    description:
-      '默认策略压缩后保留的最近消息数，工作模式下模型主动请求压缩时最多保留 6 条',
     fieldName: AI_BUDDY_COMPACTION_KEEP_MESSAGES,
+    help: $t('ai-buddy.configHelp.keepMessages'),
     label: '压缩保留消息数',
   },
   {
@@ -505,9 +524,8 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 80,
-    description:
-      '默认策略下，历史消息数超过此值会触发滑动窗口压缩。上下文用量超过 85% 时也会尝试压缩',
     fieldName: AI_BUDDY_COMPACTION_MAX_MESSAGES,
+    help: $t('ai-buddy.configHelp.compact'),
     label: '消息数阈值',
   },
 ];
@@ -520,8 +538,8 @@ export const agentRecoverySchema: VbenFormSchema[] = [
       options: SWITCH_OPTIONS,
     },
     defaultValue: 'false',
-    description: '开启后整轮生成写入持久化工作流，进程崩溃后可自动恢复',
     fieldName: AI_BUDDY_AGENT_DURABILITY_ENABLED,
+    help: $t('ai-buddy.configHelp.durability'),
     label: '容灾执行',
   },
   {
@@ -531,8 +549,8 @@ export const agentRecoverySchema: VbenFormSchema[] = [
       options: SWITCH_OPTIONS,
     },
     defaultValue: 'true',
-    description: '开启后周期巡检并恢复卡在等待状态的容灾工作流',
     fieldName: AI_BUDDY_AGENT_DURABILITY_RECOVERY_ENABLED,
+    help: $t('ai-buddy.configHelp.recovery'),
     label: '容灾巡检',
   },
   {
@@ -543,8 +561,8 @@ export const agentRecoverySchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 60,
-    description: '容灾巡检后台任务的扫描间隔秒数',
     fieldName: AI_BUDDY_AGENT_DURABILITY_RECOVERY_INTERVAL_SECONDS,
+    help: $t('ai-buddy.configHelp.seconds'),
     label: '容灾巡检间隔',
   },
   {
@@ -555,8 +573,8 @@ export const agentRecoverySchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 60,
-    description: '助手消息静默多久判定为中断并触发恢复',
     fieldName: AI_BUDDY_AGENT_DURABILITY_STALE_SECONDS,
+    help: $t('ai-buddy.configHelp.stale'),
     label: '容灾静默阈值',
   },
   {
@@ -564,8 +582,8 @@ export const agentRecoverySchema: VbenFormSchema[] = [
     componentProps: {
       class: 'w-full',
     },
-    description: '模型不可用时按选择顺序依次重试的兜底模型',
     fieldName: AI_BUDDY_AGENT_FALLBACK_MODELS,
+    help: $t('ai-buddy.configHelp.fallback'),
     label: '兜底模型',
     modelPropName: 'value',
   },
@@ -579,8 +597,8 @@ export const dynamicSubagentSchema: VbenFormSchema[] = [
       options: SWITCH_OPTIONS,
     },
     defaultValue: 'true',
-    description: '开启后模型可在运行中动态创建子代理',
     fieldName: AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_ENABLED,
+    help: $t('ai-buddy.configHelp.subagents'),
     label: '动态子代理',
   },
   {
@@ -591,8 +609,8 @@ export const dynamicSubagentSchema: VbenFormSchema[] = [
       precision: 0,
     },
     defaultValue: 3,
-    description: '单轮对话允许动态创建的子代理数量上限',
     fieldName: AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_MAX,
+    help: $t('ai-buddy.configHelp.subagentLimit'),
     label: '动态子代理上限',
   },
 ];
@@ -600,9 +618,10 @@ export const dynamicSubagentSchema: VbenFormSchema[] = [
 export const jevSchema: VbenFormSchema[] = [
   {
     component: 'InputPassword',
-    description: '空则关闭 Jev 护栏。获取 https://console.typesafe.ai',
     fieldName: AI_BUDDY_TYPESAFE_API_KEY,
+    help: $t('ai-buddy.configHelp.guardrail'),
     label: 'TypeSafe API Key',
+    suffix: apiKeyLink('https://console.typesafe.ai'),
   },
   {
     component: 'Input',
@@ -620,8 +639,8 @@ export const jevSchema: VbenFormSchema[] = [
       step: 0.05,
     },
     defaultValue: 0.75,
-    description: '有害概率达到该值后拦截用户提示',
     fieldName: AI_BUDDY_JEV_INPUT_THRESHOLD,
+    help: $t('ai-buddy.configHelp.threshold'),
     label: 'Jev 输入阈值',
   },
 ];

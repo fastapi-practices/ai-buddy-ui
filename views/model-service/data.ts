@@ -235,7 +235,7 @@ export function createProviderSchema(options?: {
         triggerFields: ['type'],
       },
       fieldName: 'api_host',
-      help: '空则使用该类型默认地址',
+      help: $t('ai-buddy.modelManage.hostHelp'),
       label: 'API Host',
     },
     {
@@ -243,7 +243,7 @@ export function createProviderSchema(options?: {
       fieldName: 'api_key',
       label: 'API Key',
       ...(isEdit
-        ? { help: '留空或保持脱敏值则不修改密钥' }
+        ? { help: $t('ai-buddy.modelManage.apiKeyHelp') }
         : { rules: 'required' }),
     },
     {
@@ -278,7 +278,7 @@ export function createModelSchema(options?: {
       label: '模型 ID',
       rules: 'required',
       ...(isOpenRouter
-        ? { help: '必须包含供应商前缀，例如 openai/gpt-4o-mini' }
+        ? { help: $t('ai-buddy.modelManage.openRouterHelp') }
         : {}),
     },
     {
@@ -348,6 +348,7 @@ export function createModelSchema(options?: {
         triggerFields: ['kind'],
       },
       fieldName: 'input_modalities',
+      help: $t('ai-buddy.modelManage.modalitiesHelp'),
       label: '输入模态',
     },
     {
@@ -424,7 +425,7 @@ export function createModelSchema(options?: {
         precision: 0,
       },
       fieldName: 'context_window',
-      label: '上下文窗口',
+      label: '上下文窗口（token）',
     },
     {
       component: 'InputNumber',
@@ -434,7 +435,7 @@ export function createModelSchema(options?: {
         precision: 0,
       },
       fieldName: 'max_output_tokens',
-      label: '最大输出',
+      label: '最大输出（token）',
     },
     {
       component: 'InputNumber',

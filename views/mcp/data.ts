@@ -216,6 +216,7 @@ export function createMcpSchema(
         maxlength: 64,
       },
       fieldName: 'tool_prefix',
+      help: $t('ai-buddy.mcpManage.prefixHelp'),
       label: '工具前缀',
     },
     {
@@ -256,7 +257,7 @@ export const importMcpSchema: VbenFormSchema[] = [
 }`,
     },
     fieldName: 'jsonText',
-    help: '支持 Claude Desktop、Cursor 等标准 mcpServers JSON',
+    help: $t('ai-buddy.mcpManage.importHelp'),
     label: 'MCP JSON',
     rules: 'required',
   },

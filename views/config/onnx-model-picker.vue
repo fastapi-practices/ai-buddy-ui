@@ -5,7 +5,6 @@ import type { OnnxPickerContext } from './onnx-picker-context';
 import { computed, inject } from 'vue';
 
 import { VbenButton } from '@vben/common-ui';
-import { $t } from '@vben/locales';
 
 import {
   OCR_ONNX_PICKER_KEY,
@@ -121,9 +120,6 @@ function meta(item: AIOnnxOption) {
       >
         下载
       </VbenButton>
-    </div>
-    <div v-if="!downloadable" class="text-muted-foreground text-xs">
-      {{ $t('ai-buddy.onnxDownloadHint') }}
     </div>
     <div v-if="downloadable && cacheDir" class="text-muted-foreground text-xs">
       保存目录 {{ cacheDir }}

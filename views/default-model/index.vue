@@ -10,8 +10,7 @@ import type {
 
 import { computed, h, onActivated, onMounted, reactive, ref, watch } from 'vue';
 
-import { Page, VbenButton } from '@vben/common-ui';
-import { CircleHelp } from '@vben/icons';
+import { Page, VbenButton, VbenHelpTooltip } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import { message } from 'antdv-next';
@@ -285,13 +284,9 @@ onActivated(async () => {
                   class="mr-2 flex w-[140px] shrink-0 items-center justify-start pl-2 text-sm leading-6"
                 >
                   {{ $t('ai-buddy.defaultModelManage.provider') }}
-                  <a-tooltip
-                    :title="$t(`ai-buddy.defaultModelManage.${activeKind}Help`)"
-                  >
-                    <CircleHelp
-                      class="ml-1 size-3.5 cursor-help text-foreground/80 hover:text-foreground"
-                    />
-                  </a-tooltip>
+                  <VbenHelpTooltip trigger-class="size-3.5 ml-1">
+                    {{ $t(`ai-buddy.defaultModelManage.${activeKind}Help`) }}
+                  </VbenHelpTooltip>
                 </div>
                 <a-select
                   v-model:value="activeForm.providerId"

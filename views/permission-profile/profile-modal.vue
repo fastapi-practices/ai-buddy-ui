@@ -7,7 +7,7 @@ import type {
 
 import { ref } from 'vue';
 
-import { useVbenModal } from '@vben/common-ui';
+import { useVbenModal, VbenHelpTooltip } from '@vben/common-ui';
 import { IconifyIcon, MaterialSymbolsAdd } from '@vben/icons';
 import { $t } from '@vben/locales';
 
@@ -162,33 +162,57 @@ const [Modal, modalApi] = useVbenModal({
     <Form layout="vertical" :disabled="readOnly" :model="form">
       <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <FormItem required :label="$t('ai-buddy.permission.name')">
-          <Input v-model:value="form.name" :maxlength="128" />
+          <Input
+            v-model:value="form.name"
+            :maxlength="128"
+            :placeholder="$t('ui.placeholder.input')"
+          />
         </FormItem>
-        <FormItem :label="$t('ai-buddy.permission.code')">
+        <FormItem
+          :required="!!profileId"
+          :label="$t('ai-buddy.permission.code')"
+        >
           <Input
             v-model:value="form.code"
             :maxlength="64"
-            :placeholder="$t('ai-buddy.permission.autoCode')"
+            :placeholder="
+              profileId
+                ? $t('ui.placeholder.input')
+                : $t('ai-buddy.permission.autoCode')
+            "
           />
         </FormItem>
         <FormItem :label="$t('ai-buddy.permission.status')">
-          <Select v-model:value="form.status" :options="statusOptions" />
+          <Select
+            v-model:value="form.status"
+            :options="statusOptions"
+            :placeholder="$t('ui.placeholder.select')"
+          />
         </FormItem>
         <FormItem :label="$t('ai-buddy.permission.sort')">
           <InputNumber
             v-model:value="form.sort"
             class="w-full"
+            :placeholder="$t('ui.placeholder.input')"
             :precision="0"
           />
         </FormItem>
       </div>
       <FormItem :label="$t('ai-buddy.permission.description')">
-        <TextArea v-model:value="form.description" :maxlength="512" :rows="2" />
+        <TextArea
+          v-model:value="form.description"
+          :maxlength="512"
+          :placeholder="$t('ui.placeholder.input')"
+          :rows="2"
+        />
       </FormItem>
       <div class="mb-2 flex items-center justify-between">
-        <span class="font-medium">
+        <div class="flex items-center font-medium">
           {{ $t('ai-buddy.permission.rules') }}
-        </span>
+          <VbenHelpTooltip trigger-class="size-3.5 ml-1">
+            {{ $t('ai-buddy.permission.rulesHelp') }}
+          </VbenHelpTooltip>
+        </div>
         <Tooltip v-if="!readOnly" :title="$t('ai-buddy.permission.addRule')">
           <Button
             type="text"
@@ -199,9 +223,6 @@ const [Modal, modalApi] = useVbenModal({
           </Button>
         </Tooltip>
       </div>
-      <p class="text-muted-foreground mb-3 text-sm">
-        {{ $t('ai-buddy.permission.rulesHelp') }}
-      </p>
       <div v-if="rules.length" class="@container rounded-md border">
         <table class="w-full table-fixed text-left text-sm @max-xl:block">
           <thead class="bg-muted @max-xl:hidden">
@@ -235,6 +256,7 @@ const [Modal, modalApi] = useVbenModal({
                   v-model:value="rule.action"
                   class="w-full"
                   :options="actionOptions"
+                  :placeholder="$t('ui.placeholder.select')"
                   :aria-label="$t('ai-buddy.permission.action')"
                 />
               </td>
@@ -245,6 +267,7 @@ const [Modal, modalApi] = useVbenModal({
                 <InputNumber
                   v-model:value="rule.priority"
                   class="w-full"
+                  :placeholder="$t('ui.placeholder.input')"
                   :precision="0"
                   :aria-label="$t('ai-buddy.permission.priority')"
                 />

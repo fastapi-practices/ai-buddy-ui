@@ -168,6 +168,7 @@ export function createKnowledgeBaseSchema(
         triggerFields: ['embedding_mode'],
       },
       fieldName: 'local_model_id',
+      help: $t('ai-buddy.onnxDownloadHint'),
       formItemClass:
         'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
       label: $t('ai-buddy.knowledgeManage.localEmbeddingModel'),

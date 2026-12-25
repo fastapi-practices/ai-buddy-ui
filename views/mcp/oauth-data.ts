@@ -72,11 +72,13 @@ export function createMcpOAuthSchema(
       componentProps: { maxlength: 2048 },
       defaultValue: '',
       fieldName: 'scope',
+      help: label('scopeHelp'),
       label: label('scope'),
     },
     {
       component: 'Input',
       fieldName: 'redirect_uri',
+      help: label('redirectHelp'),
       label: label('redirectUri'),
     },
   ];
