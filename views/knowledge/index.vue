@@ -50,6 +50,8 @@ import {
   queryKnowledgeSchema,
   useKnowledgeColumns,
 } from './data';
+import DocumentPublication from './document-publication.vue';
+import IndexVersions from './index-versions.vue';
 import {
   createAIKnowledgeBasePayload,
   getKnowledgeEmbeddingIssue,
@@ -113,6 +115,11 @@ const providerOptions = ref<SelectOption[]>([]);
 const modelOptions = ref<SelectOption<string>[]>([]);
 const onnxModels = ref<AIOnnxOption[]>([...DEFAULT_EMBEDDING_ONNX_MODELS]);
 let embeddingModelRequest = 0;
+const publicationDoc = ref<AIKnowledgeDocumentResult>();
+const [IndexModal, indexModalApi] = useVbenModal({
+  connectedComponent: IndexVersions,
+  destroyOnClose: true,
+});
 const currentBase = ref<AIKnowledgeBaseResult>();
 const documents = ref<AIKnowledgeDocumentResult[]>([]);
 const documentsLoading = ref(false);
@@ -396,6 +403,10 @@ function onActionClick({
       modalApi.setData(row).open();
       break;
     }
+    case 'indexes': {
+      indexModalApi.setData(row).open();
+      break;
+    }
   }
 }
 
@@ -415,6 +426,14 @@ function onDeleteDocument(row: AIKnowledgeDocumentResult) {
 
 <template>
   <Page auto-content-height>
+    <DocumentPublication
+      v-if="publicationDoc && currentBase"
+      :key="publicationDoc.id"
+      :base="currentBase"
+      :doc="publicationDoc"
+      @close="publicationDoc = undefined"
+    />
+    <IndexModal />
     <Grid>
       <template #toolbar-actions>
         <VbenButton @click="() => modalApi.setData(null).open()">
@@ -474,10 +493,19 @@ function onDeleteDocument(row: AIKnowledgeDocumentResult) {
                     {{ doc.title }}
                   </div>
                   <div class="mt-1 truncate text-xs text-muted-foreground">
-                    {{ doc.file_type }}
+                    #{{ doc.id }} · {{ doc.file_type }}
                     <template v-if="doc.source"> · {{ doc.source }}</template>
                   </div>
                 </div>
+                <VbenButton
+                  v-access:code="['ai:knowledge:edit']"
+                  class="ml-auto"
+                  size="sm"
+                  variant="outline"
+                  @click="publicationDoc = doc"
+                >
+                  {{ $t('ai-buddy.publication.title') }}
+                </VbenButton>
                 <VbenButton
                   size="sm"
                   variant="outline"

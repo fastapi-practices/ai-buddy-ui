@@ -4,10 +4,13 @@ import type { KnowledgeEmbeddingMode } from './knowledge-params';
 import type { VbenFormSchema } from '#/adapter/form';
 import type { OnActionClickFn, VxeGridProps } from '#/adapter/vxe-table';
 
+import { useAccess } from '@vben/access';
 import { $t } from '@vben/locales';
+import { useUserStore } from '@vben/stores';
 
 import OnnxModelPicker from '../config/onnx-model-picker.vue';
 import { ownerColumn } from '../owner';
+import { KEYWORD_MODEL_ID } from './knowledge-params';
 
 export const queryKnowledgeSchema: VbenFormSchema[] = [
   {
@@ -20,6 +23,8 @@ export const queryKnowledgeSchema: VbenFormSchema[] = [
 export function useKnowledgeColumns(
   onActionClick?: OnActionClickFn<AIKnowledgeBaseResult>,
 ): VxeGridProps['columns'] {
+  const { hasAccessByCodes } = useAccess();
+  const user = useUserStore();
   return [
     {
       field: 'seq',
@@ -41,10 +46,13 @@ export function useKnowledgeColumns(
     },
     {
       field: 'model_id',
-      title: $t('ai-buddy.knowledgeManage.embeddingModel'),
+      title: $t('ai-buddy.index.candidate'),
       width: 180,
       align: 'left',
-      formatter: ({ cellValue }) => cellValue || '-',
+      formatter: ({ cellValue }) =>
+        cellValue === KEYWORD_MODEL_ID
+          ? $t('ai-buddy.knowledgeManage.embeddingKeyword')
+          : cellValue || $t('ai-buddy.knowledgeManage.embeddingDefault'),
     },
     {
       field: 'created_time',
@@ -56,7 +64,7 @@ export function useKnowledgeColumns(
       title: $t('common.table.operation'),
       align: 'center',
       fixed: 'right',
-      width: 240,
+      width: 310,
       cellRender: {
         attrs: {
           nameField: 'name',
@@ -68,6 +76,14 @@ export function useKnowledgeColumns(
           {
             code: 'documents',
             text: $t('ai-buddy.knowledgeManage.documents'),
+          },
+          {
+            code: 'indexes',
+            text: $t('ai-buddy.index.open'),
+            show: (row: AIKnowledgeBaseResult) =>
+              Boolean(user.userInfo?.is_superuser) ||
+              (String(row.user_id) === String(user.userInfo?.id) &&
+                hasAccessByCodes(['ai:knowledge:edit'])),
           },
           'edit',
           'delete',
@@ -109,6 +125,10 @@ export function createKnowledgeBaseSchema(
           {
             label: $t('ai-buddy.knowledgeManage.embeddingDefault'),
             value: 'default',
+          },
+          {
+            label: $t('ai-buddy.knowledgeManage.embeddingKeyword'),
+            value: 'keyword',
           },
           {
             label: $t('ai-buddy.knowledgeManage.embeddingRemote'),
@@ -169,8 +189,6 @@ export function createKnowledgeBaseSchema(
       },
       fieldName: 'local_model_id',
       help: $t('ai-buddy.onnxDownloadHint'),
-      formItemClass:
-        'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
       label: $t('ai-buddy.knowledgeManage.localEmbeddingModel'),
       modelPropName: 'value',
     },

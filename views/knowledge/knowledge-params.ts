@@ -1,6 +1,8 @@
 import type { AIKnowledgeBaseParams, AIOnnxOption } from '../../api';
 
-export type KnowledgeEmbeddingMode = 'default' | 'local' | 'remote';
+export const KEYWORD_MODEL_ID = '__keyword_only__';
+
+export type KnowledgeEmbeddingMode = 'default' | 'keyword' | 'local' | 'remote';
 
 export interface AIKnowledgeBaseFormValues {
   name: string;
@@ -33,6 +35,8 @@ export function toAIKnowledgeBaseFormValues(
   let mode: KnowledgeEmbeddingMode = 'default';
   if (typeof row?.provider_id === 'number') {
     mode = 'remote';
+  } else if (modelId === KEYWORD_MODEL_ID) {
+    mode = 'keyword';
   } else if (modelId) {
     mode = 'local';
   }
@@ -49,7 +53,9 @@ export function createAIKnowledgeBasePayload(
   values: AIKnowledgeBaseFormValues,
 ): AIKnowledgeBaseParams {
   let modelId: null | string = null;
-  if (values.embedding_mode === 'local') {
+  if (values.embedding_mode === 'keyword') {
+    modelId = KEYWORD_MODEL_ID;
+  } else if (values.embedding_mode === 'local') {
     modelId = values.local_model_id?.trim() || null;
   } else if (values.embedding_mode === 'remote') {
     modelId = values.model_id?.trim() || null;

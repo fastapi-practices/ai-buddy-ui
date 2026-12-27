@@ -5,6 +5,9 @@ import type { OnnxPickerContext } from './onnx-picker-context';
 import { computed, inject } from 'vue';
 
 import { VbenButton } from '@vben/common-ui';
+import { $t } from '@vben/locales';
+
+import { Select } from 'antdv-next';
 
 import {
   OCR_ONNX_PICKER_KEY,
@@ -69,9 +72,21 @@ function downloadModel(item: AIOnnxOption) {
 }
 
 const selectedId = computed(() => props.value || props.modelValue || '');
+const selectedModel = computed(() =>
+  models.value.find((item) => item.id === selectedId.value),
+);
+const modelOptions = computed(() =>
+  models.value.map((item) => ({
+    disabled: !item.downloaded,
+    label: item.name,
+    meta: meta(item),
+    value: item.id,
+  })),
+);
 
-function selectModel(item: AIOnnxOption) {
-  if (props.disabled || (!props.downloadable && !item.downloaded)) {
+function selectModel(id: unknown) {
+  const item = models.value.find((model) => model.id === id);
+  if (!item || props.disabled || (!props.downloadable && !item.downloaded)) {
     return;
   }
   emit('update:value', item.id);
@@ -93,34 +108,58 @@ function meta(item: AIOnnxOption) {
     >
       未获取到 ONNX 模型列表
     </div>
-    <div
-      v-for="item in models"
-      :key="item.id"
-      class="flex items-center justify-between rounded-md border px-3 py-2"
-      :class="[
-        selectedId === item.id ? 'border-primary' : 'border-border',
-        disabled || (!downloadable && !item.downloaded)
-          ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer',
-      ]"
-      @click="selectModel(item)"
-    >
-      <div class="min-w-0">
-        <div class="truncate text-sm">{{ item.name }}</div>
-        <div class="text-muted-foreground truncate text-xs">
-          {{ meta(item) }}
-        </div>
-      </div>
-      <VbenButton
-        v-if="downloadable && !item.downloaded"
-        size="sm"
-        :disabled="disabled || Boolean(downloading)"
-        :loading="downloading === item.id"
-        @click.stop="downloadModel(item)"
+    <template v-else-if="source === 'embedding' && !downloadable">
+      <Select
+        class="w-full"
+        :disabled="disabled"
+        :options="modelOptions"
+        :placeholder="$t('ai-buddy.defaultModelManage.modelPlaceholder')"
+        :value="selectedId || undefined"
+        @change="selectModel"
       >
-        下载
-      </VbenButton>
-    </div>
+        <template #optionRender="{ option }">
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate">{{ option.data.label }}</span>
+            <span class="text-muted-foreground shrink-0 text-xs">
+              {{ option.data.meta }}
+            </span>
+          </div>
+        </template>
+      </Select>
+      <div v-if="selectedModel" class="text-muted-foreground text-xs">
+        {{ meta(selectedModel) }}
+      </div>
+    </template>
+    <template v-else>
+      <div
+        v-for="item in models"
+        :key="item.id"
+        class="flex items-center justify-between rounded-md border px-3 py-2"
+        :class="[
+          selectedId === item.id ? 'border-primary' : 'border-border',
+          disabled || (!downloadable && !item.downloaded)
+            ? 'cursor-not-allowed opacity-60'
+            : 'cursor-pointer',
+        ]"
+        @click="selectModel(item.id)"
+      >
+        <div class="min-w-0">
+          <div class="truncate text-sm">{{ item.name }}</div>
+          <div class="text-muted-foreground truncate text-xs">
+            {{ meta(item) }}
+          </div>
+        </div>
+        <VbenButton
+          v-if="downloadable && !item.downloaded"
+          size="sm"
+          :disabled="disabled || Boolean(downloading)"
+          :loading="downloading === item.id"
+          @click.stop="downloadModel(item)"
+        >
+          下载
+        </VbenButton>
+      </div>
+    </template>
     <div v-if="downloadable && cacheDir" class="text-muted-foreground text-xs">
       保存目录 {{ cacheDir }}
     </div>
