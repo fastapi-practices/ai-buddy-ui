@@ -3,12 +3,9 @@ import type { AIProviderResult } from '../../api';
 
 import { computed, ref } from 'vue';
 
-import { ColPage } from '@vben/common-ui';
-import { $t } from '@vben/locales';
+import { ColPage, useVbenModal } from '@vben/common-ui';
 
-import { message } from 'antdv-next';
-
-import { syncAIModelsArchitectureApi } from '../../api';
+import CapabilitySync from './components/capability-sync.vue';
 import ModelPane from './components/model-pane.vue';
 import ProviderPane from './components/provider-pane.vue';
 import { pickActiveProviderId } from './data';
@@ -16,7 +13,10 @@ import { pickActiveProviderId } from './data';
 const providers = ref<AIProviderResult[]>([]);
 const activeProviderId = ref<number>();
 const modelPaneRef = ref<InstanceType<typeof ModelPane>>();
-const architectureLoading = ref(false);
+const [SyncModal, syncApi] = useVbenModal({
+  connectedComponent: CapabilitySync,
+  destroyOnClose: true,
+});
 
 const activeProvider = computed(() => {
   return providers.value.find((item) => item.id === activeProviderId.value);
@@ -34,31 +34,10 @@ function handleProviderSelect(providerId: number) {
   activeProviderId.value = providerId;
 }
 
-async function syncArchitecture() {
-  if (architectureLoading.value) return;
-  architectureLoading.value = true;
-  try {
-    const result = await syncAIModelsArchitectureApi();
-    if (result.skipped.length > 0) {
-      message.warning(
-        $t('ai-buddy.modelManage.architectureSkipped', [
-          result.updated_count,
-          result.skipped.length,
-        ]),
-      );
-    } else {
-      message.success(
-        $t('ai-buddy.modelManage.architectureUpdated', [result.updated_count]),
-      );
-    }
-    modelPaneRef.value?.refresh();
-  } catch (error) {
-    message.error(
-      (error as Error).message || $t('ai-buddy.modelManage.architectureFailed'),
-    );
-  } finally {
-    architectureLoading.value = false;
-  }
+function syncArchitecture() {
+  const row = activeProvider.value;
+  if (!row || Number(row.user_id) !== 0) return;
+  syncApi.setData({ provider: { id: row.id, name: row.name } }).open();
 }
 </script>
 
@@ -74,7 +53,6 @@ async function syncArchitecture() {
       <div class="h-full">
         <ProviderPane
           :active-provider-id="activeProviderId"
-          :sync-architecture-loading="architectureLoading"
           @providers-change="handleProvidersChange"
           @select="handleProviderSelect"
           @sync-architecture="syncArchitecture"
@@ -82,6 +60,7 @@ async function syncArchitecture() {
       </div>
     </template>
 
+    <SyncModal @saved="modelPaneRef?.refresh()" />
     <ModelPane
       :key="activeProviderId ?? 'empty'"
       ref="modelPaneRef"

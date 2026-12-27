@@ -33,7 +33,6 @@ import { createAIProviderPayload } from '../provider-params';
 
 const props = defineProps<{
   activeProviderId?: number;
-  syncArchitectureLoading?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -212,13 +211,13 @@ useInfiniteScroll(
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <VbenButton
-          :disabled="syncArchitectureLoading"
-          :loading="syncArchitectureLoading"
+          v-access:code="['ai:model:edit']"
+          :disabled="!activeProviderId"
           size="sm"
           variant="outline"
           @click="emit('syncArchitecture')"
         >
-          <RotateCw v-if="!syncArchitectureLoading" class="mr-1 size-3.5" />
+          <RotateCw class="mr-1 size-3.5" />
           {{ $t('ai-buddy.modelManage.syncArchitecture') }}
         </VbenButton>
         <VbenButton size="sm" @click="() => modalApi.setData(null).open()">

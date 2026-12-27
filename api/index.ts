@@ -112,6 +112,40 @@ export interface AIAllModelQueryParams {
   capability?: AIModelCapability;
 }
 
+export interface AIArchitectureChange {
+  field: string;
+  before: AIThinkingPolicy | null | number | string | string[];
+  after: AIThinkingPolicy | null | number | string | string[];
+  manual: boolean;
+}
+
+export interface AIArchitectureCandidate {
+  candidate_id: string;
+  model_id: string;
+  source: null | string;
+  status: 'blocked' | 'review' | 'skipped' | 'unchanged';
+  reasons: string[];
+  changes: AIArchitectureChange[];
+}
+
+export interface AIArchitectureItem {
+  candidates: AIArchitectureCandidate[];
+  id: number;
+  model_id: string;
+  provider_name: string;
+  source: null | string;
+  status: 'blocked' | 'review' | 'skipped' | 'update';
+  reasons: string[];
+  changes: AIArchitectureChange[];
+}
+
+export interface AIArchitecturePreview {
+  preview_id: null | string;
+  catalog_version: null | string;
+  unchanged: number;
+  items: AIArchitectureItem[];
+}
+
 export interface AIModelArchitectureSyncResult {
   updated_count: number;
   skipped: {
@@ -534,10 +568,25 @@ export async function getAIModelDetailApi(pk: number) {
   return requestClient.get<AIModelResult>(`/api/v1/models/${pk}`);
 }
 
-export async function syncAIModelsArchitectureApi() {
+export async function previewAIModelsArchitectureApi(
+  providerId: null | number,
+) {
+  return requestClient.post<AIArchitecturePreview>(
+    '/api/v1/models/architecture/preview',
+    { provider_id: providerId },
+    { timeout: 60_000 },
+  );
+}
+
+export async function syncAIModelsArchitectureApi(data: {
+  candidate_ids?: Record<number, string>;
+  confirmed_ids: number[];
+  model_ids: number[];
+  preview_id: string;
+}) {
   return requestClient.post<AIModelArchitectureSyncResult>(
     '/api/v1/models/architecture/sync',
-    undefined,
+    data,
     { timeout: 60_000 },
   );
 }
