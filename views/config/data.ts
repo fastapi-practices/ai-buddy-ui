@@ -1,6 +1,6 @@
 import type { VbenFormSchema } from '#/adapter/form';
 
-import { h } from 'vue';
+import { h, markRaw } from 'vue';
 
 import { $t } from '@vben/locales';
 
@@ -18,11 +18,7 @@ import {
   AI_BUDDY_DOC2X_API_URL,
   AI_BUDDY_DOCUMENT_EXTRACT_BACKEND,
   AI_BUDDY_EMBEDDING_BACKEND,
-  AI_BUDDY_EXA_API_KEY,
   AI_BUDDY_HTTP_MAX_RETRIES,
-  AI_BUDDY_JEV_INPUT_THRESHOLD,
-  AI_BUDDY_JEV_MODEL,
-  AI_BUDDY_KEENABLE_API_KEY,
   AI_BUDDY_KNOWLEDGE_MAX_FILES,
   AI_BUDDY_KNOWLEDGE_MAX_IMAGE_BYTES,
   AI_BUDDY_KNOWLEDGE_MAX_IMAGE_PIXELS,
@@ -44,8 +40,6 @@ import {
   AI_BUDDY_RAG_CHUNK_CHARS,
   AI_BUDDY_RAG_CHUNK_OVERLAP,
   AI_BUDDY_RAG_TOP_K,
-  AI_BUDDY_TAVILY_API_KEY,
-  AI_BUDDY_TYPESAFE_API_KEY,
   AI_BUDDY_UNSTRUCTURED_API_KEY,
   AI_BUDDY_UNSTRUCTURED_API_URL,
 } from './config-keys';
@@ -62,7 +56,8 @@ function apiKeyLink(href: string) {
     h(
       'a',
       {
-        class: 'text-primary text-xs whitespace-nowrap hover:underline',
+        class:
+          'text-xs whitespace-nowrap !text-blue-600 underline-offset-2 hover:!underline focus-visible:!underline dark:!text-blue-400',
         href,
         rel: 'noopener noreferrer',
         target: '_blank',
@@ -71,28 +66,7 @@ function apiKeyLink(href: string) {
     );
 }
 
-export const searchEngineSchema: VbenFormSchema[] = [
-  {
-    component: 'InputPassword',
-    fieldName: AI_BUDDY_EXA_API_KEY,
-    label: 'Exa API Key',
-    suffix: apiKeyLink('https://dashboard.exa.ai'),
-  },
-  {
-    component: 'InputPassword',
-    fieldName: AI_BUDDY_TAVILY_API_KEY,
-    label: 'Tavily API Key',
-    suffix: apiKeyLink('https://app.tavily.com/home'),
-  },
-  {
-    component: 'InputPassword',
-    fieldName: AI_BUDDY_KEENABLE_API_KEY,
-    label: 'Keenable API Key',
-    suffix: apiKeyLink('https://keenable.ai'),
-  },
-];
-
-export const ragStoreSchema: VbenFormSchema[] = [
+export const segmentationSchema: VbenFormSchema[] = [
   {
     component: 'InputNumber',
     componentProps: {
@@ -102,7 +76,7 @@ export const ragStoreSchema: VbenFormSchema[] = [
     },
     defaultValue: 500,
     fieldName: AI_BUDDY_RAG_CHUNK_CHARS,
-    help: $t('ai-buddy.configHelp.chunkSize'),
+    description: $t('ai-buddy.configHelp.chunkSize'),
     label: '切片长度',
   },
   {
@@ -114,9 +88,12 @@ export const ragStoreSchema: VbenFormSchema[] = [
     },
     defaultValue: 80,
     fieldName: AI_BUDDY_RAG_CHUNK_OVERLAP,
-    help: $t('ai-buddy.configHelp.overlap'),
+    description: $t('ai-buddy.configHelp.overlap'),
     label: '切片重叠',
   },
+];
+
+export const retrievalSchema: VbenFormSchema[] = [
   {
     component: 'InputNumber',
     componentProps: {
@@ -126,12 +103,12 @@ export const ragStoreSchema: VbenFormSchema[] = [
     },
     defaultValue: 6,
     fieldName: AI_BUDDY_RAG_TOP_K,
-    help: $t('ai-buddy.configHelp.retrieval'),
+    description: $t('ai-buddy.configHelp.retrieval'),
     label: '检索条数',
   },
 ];
 
-export const ragLimitSchema: VbenFormSchema[] = [
+export const knowledgeLimitSchema: VbenFormSchema[] = [
   {
     component: 'InputNumber',
     componentProps: {
@@ -141,7 +118,7 @@ export const ragLimitSchema: VbenFormSchema[] = [
     },
     defaultValue: 200,
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_FILES,
-    help: $t('ai-buddy.configHelp.perImport'),
+    description: $t('ai-buddy.configHelp.perImport'),
     label: '知识文件数上限',
   },
   {
@@ -153,7 +130,7 @@ export const ragLimitSchema: VbenFormSchema[] = [
     },
     defaultValue: 104_857_600,
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_TOTAL_BYTES,
-    help: $t('ai-buddy.configHelp.totalBytes'),
+    description: $t('ai-buddy.configHelp.totalBytes'),
     label: '知识总量上限',
   },
   {
@@ -165,7 +142,7 @@ export const ragLimitSchema: VbenFormSchema[] = [
     },
     defaultValue: 200,
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_PDF_PAGES,
-    help: $t('ai-buddy.configHelp.pdfPages'),
+    description: $t('ai-buddy.configHelp.pdfPages'),
     label: 'PDF 页数上限',
   },
   {
@@ -177,7 +154,7 @@ export const ragLimitSchema: VbenFormSchema[] = [
     },
     defaultValue: 200,
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_IMAGES,
-    help: $t('ai-buddy.configHelp.perImport'),
+    description: $t('ai-buddy.configHelp.perImport'),
     label: '知识图片数上限',
   },
   {
@@ -189,7 +166,7 @@ export const ragLimitSchema: VbenFormSchema[] = [
     },
     defaultValue: 20_971_520,
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_IMAGE_BYTES,
-    help: $t('ai-buddy.configHelp.imageBytes'),
+    description: $t('ai-buddy.configHelp.imageBytes'),
     label: '知识图片字节上限',
   },
   {
@@ -201,24 +178,12 @@ export const ragLimitSchema: VbenFormSchema[] = [
     },
     defaultValue: 40_000_000,
     fieldName: AI_BUDDY_KNOWLEDGE_MAX_IMAGE_PIXELS,
-    help: $t('ai-buddy.configHelp.imagePixels'),
+    description: $t('ai-buddy.configHelp.imagePixels'),
     label: '知识图片像素上限',
-  },
-  {
-    component: 'InputNumber',
-    componentProps: {
-      class: 'w-full',
-      min: 1,
-      precision: 0,
-    },
-    defaultValue: 300,
-    fieldName: AI_BUDDY_OCR_TIMEOUT_SECONDS,
-    help: $t('ai-buddy.configHelp.seconds'),
-    label: 'OCR 超时',
   },
 ];
 
-export const ragEmbedSchema: VbenFormSchema[] = [
+export const embeddingSchema: VbenFormSchema[] = [
   {
     component: 'Select',
     componentProps: {
@@ -230,11 +195,11 @@ export const ragEmbedSchema: VbenFormSchema[] = [
     },
     defaultValue: 'remote',
     fieldName: AI_BUDDY_EMBEDDING_BACKEND,
-    help: $t('ai-buddy.configHelp.embedding'),
+    description: $t('ai-buddy.configHelp.embedding'),
     label: '向量化方式',
   },
   {
-    component: OnnxModelPicker,
+    component: markRaw(OnnxModelPicker),
     componentProps: {
       class: 'w-full',
       source: 'embedding',
@@ -245,7 +210,7 @@ export const ragEmbedSchema: VbenFormSchema[] = [
       triggerFields: [AI_BUDDY_EMBEDDING_BACKEND],
     },
     fieldName: AI_BUDDY_ONNX_EMBEDDING_MODEL,
-    help: $t('ai-buddy.configHelp.download'),
+    description: $t('ai-buddy.configHelp.download'),
     modelPropName: 'value',
     formItemClass:
       'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
@@ -253,7 +218,7 @@ export const ragEmbedSchema: VbenFormSchema[] = [
   },
 ];
 
-export const ragExtractSchema: VbenFormSchema[] = [
+const ragExtractSchema: VbenFormSchema[] = [
   {
     component: 'Select',
     componentProps: {
@@ -270,8 +235,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
     },
     defaultValue: 'native',
     fieldName: AI_BUDDY_DOCUMENT_EXTRACT_BACKEND,
-    help: $t('ai-buddy.configHelp.mistral'),
-    label: '抽取方式',
+    label: '解析引擎',
   },
   {
     component: 'Input',
@@ -281,7 +245,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
     fieldName: AI_BUDDY_UNSTRUCTURED_API_URL,
-    help: $t('ai-buddy.configHelp.officialUrl'),
+    description: $t('ai-buddy.configHelp.officialUrl'),
     label: 'Unstructured URL',
   },
   {
@@ -303,7 +267,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
     fieldName: AI_BUDDY_MARKITDOWN_DOCINTEL_ENDPOINT,
-    help: $t('ai-buddy.configHelp.localParsing'),
+    description: $t('ai-buddy.configHelp.localParsing'),
     label: 'Azure 文档智能 Endpoint',
   },
   {
@@ -354,7 +318,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
       triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND],
     },
     fieldName: AI_BUDDY_DOC2X_API_URL,
-    help: $t('ai-buddy.configHelp.officialUrl'),
+    description: $t('ai-buddy.configHelp.officialUrl'),
     label: 'Doc2X URL',
   },
   {
@@ -369,7 +333,7 @@ export const ragExtractSchema: VbenFormSchema[] = [
   },
 ];
 
-export const ragOcrSchema: VbenFormSchema[] = [
+const ragOcrSchema: VbenFormSchema[] = [
   {
     component: 'Select',
     componentProps: {
@@ -386,7 +350,7 @@ export const ragOcrSchema: VbenFormSchema[] = [
     label: 'OCR 方式',
   },
   {
-    component: OnnxModelPicker,
+    component: markRaw(OnnxModelPicker),
     componentProps: {
       class: 'w-full',
       source: 'ocr',
@@ -397,7 +361,7 @@ export const ragOcrSchema: VbenFormSchema[] = [
       triggerFields: [AI_BUDDY_OCR_BACKEND],
     },
     fieldName: 'ocr_onnx_model',
-    help: $t('ai-buddy.configHelp.download'),
+    description: $t('ai-buddy.configHelp.download'),
     modelPropName: 'value',
     formItemClass:
       'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
@@ -410,11 +374,11 @@ export const ragOcrSchema: VbenFormSchema[] = [
       triggerFields: [AI_BUDDY_OCR_BACKEND],
     },
     fieldName: AI_BUDDY_PADDLEOCR_API_URL,
-    help: $t('ai-buddy.configHelp.localOcr'),
+    description: $t('ai-buddy.configHelp.localOcr'),
     label: 'PaddleOCR URL',
   },
   {
-    component: OnnxModelPicker,
+    component: markRaw(OnnxModelPicker),
     componentProps: {
       class: 'w-full',
       source: 'paddleocr',
@@ -427,7 +391,7 @@ export const ragOcrSchema: VbenFormSchema[] = [
       triggerFields: [AI_BUDDY_OCR_BACKEND, AI_BUDDY_PADDLEOCR_API_URL],
     },
     fieldName: 'paddleocr_model',
-    help: $t('ai-buddy.configHelp.download'),
+    description: $t('ai-buddy.configHelp.download'),
     modelPropName: 'value',
     formItemClass:
       'col-span-full !items-start [&_.overflow-hidden]:!overflow-visible [&_[data-state=open]]:!h-auto',
@@ -435,51 +399,51 @@ export const ragOcrSchema: VbenFormSchema[] = [
   },
 ];
 
-// Mistral 同时用于文档解析和 OCR：解析方式在「文档解析」菜单，
-// 该菜单的取值通过菜单的 contextKeys 注入本表单，仅用于条件显示。
-function isMistralBackend(values: Partial<Record<string, any>>): boolean {
-  return (
-    values[AI_BUDDY_DOCUMENT_EXTRACT_BACKEND] === 'mistral' ||
-    values[AI_BUDDY_OCR_BACKEND] === 'mistral'
-  );
+function mistralFields(backend: string): VbenFormSchema[] {
+  const dependencies = {
+    show: (values: Record<string, unknown>) => values[backend] === 'mistral',
+    triggerFields: [backend],
+  };
+  return [
+    {
+      component: 'Input',
+      dependencies,
+      fieldName: AI_BUDDY_MISTRAL_API_URL,
+      description: $t('ai-buddy.configHelp.officialUrl'),
+      label: 'Mistral URL',
+    },
+    {
+      component: 'InputPassword',
+      dependencies,
+      fieldName: AI_BUDDY_MISTRAL_API_KEY,
+      description: $t('ai-buddy.configHelp.mistral'),
+      label: 'Mistral Key',
+      suffix: apiKeyLink('https://console.mistral.ai/api-keys'),
+    },
+  ];
 }
 
-export const ragMistralSchema: VbenFormSchema[] = [
-  {
-    component: 'Input',
-    dependencies: {
-      show: isMistralBackend,
-      triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND, AI_BUDDY_OCR_BACKEND],
-    },
-    fieldName: AI_BUDDY_MISTRAL_API_URL,
-    help: $t('ai-buddy.configHelp.officialUrl'),
-    label: 'Mistral URL',
-  },
-  {
-    component: 'InputPassword',
-    dependencies: {
-      show: isMistralBackend,
-      triggerFields: [AI_BUDDY_DOCUMENT_EXTRACT_BACKEND, AI_BUDDY_OCR_BACKEND],
-    },
-    fieldName: AI_BUDDY_MISTRAL_API_KEY,
-    label: 'Mistral Key',
-    suffix: apiKeyLink('https://console.mistral.ai/api-keys'),
-  },
+export const documentExtractSchema: VbenFormSchema[] = [
+  ...ragExtractSchema,
+  ...mistralFields(AI_BUDDY_DOCUMENT_EXTRACT_BACKEND),
 ];
-
-export const ragRetrievalSchema: VbenFormSchema[] = [
-  ...ragEmbedSchema,
-  ...ragStoreSchema,
-];
-
-export const documentExtractSchema: VbenFormSchema[] = [...ragExtractSchema];
 
 export const ocrSchema: VbenFormSchema[] = [
   ...ragOcrSchema,
-  ...ragMistralSchema,
+  ...mistralFields(AI_BUDDY_OCR_BACKEND),
+  {
+    component: 'InputNumber',
+    componentProps: {
+      class: 'w-full',
+      min: 1,
+      precision: 0,
+    },
+    defaultValue: 300,
+    fieldName: AI_BUDDY_OCR_TIMEOUT_SECONDS,
+    description: $t('ai-buddy.configHelp.seconds'),
+    label: 'OCR 超时',
+  },
 ];
-
-export const knowledgeLimitSchema: VbenFormSchema[] = [...ragLimitSchema];
 
 export const runtimeBaseSchema: VbenFormSchema[] = [
   {
@@ -491,6 +455,7 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
     },
     defaultValue: 5,
     fieldName: AI_BUDDY_HTTP_MAX_RETRIES,
+    description: $t('ai-buddy.configHelp.retries'),
     label: '模型请求重试次数',
   },
   {
@@ -502,8 +467,12 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
     },
     defaultValue: 1,
     fieldName: AI_BUDDY_MCP_MAX_RETRIES,
+    description: $t('ai-buddy.configHelp.retries'),
     label: 'MCP 调用重试次数',
   },
+];
+
+export const conversationSchema: VbenFormSchema[] = [
   {
     component: 'InputNumber',
     componentProps: {
@@ -513,7 +482,8 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
     },
     defaultValue: 40,
     fieldName: AI_BUDDY_COMPACTION_KEEP_MESSAGES,
-    help: $t('ai-buddy.configHelp.keepMessages'),
+    description: $t('ai-buddy.configHelp.keepMessages'),
+    help: $t('ai-buddy.configHelp.keepMessagesHelp'),
     label: '压缩保留消息数',
   },
   {
@@ -525,7 +495,8 @@ export const runtimeBaseSchema: VbenFormSchema[] = [
     },
     defaultValue: 80,
     fieldName: AI_BUDDY_COMPACTION_MAX_MESSAGES,
-    help: $t('ai-buddy.configHelp.compact'),
+    description: $t('ai-buddy.configHelp.compact'),
+    help: $t('ai-buddy.configHelp.compactHelp'),
     label: '消息数阈值',
   },
 ];
@@ -539,7 +510,7 @@ export const agentRecoverySchema: VbenFormSchema[] = [
     },
     defaultValue: 'false',
     fieldName: AI_BUDDY_AGENT_DURABILITY_ENABLED,
-    help: $t('ai-buddy.configHelp.durability'),
+    description: $t('ai-buddy.configHelp.durability'),
     label: '容灾执行',
   },
   {
@@ -550,7 +521,7 @@ export const agentRecoverySchema: VbenFormSchema[] = [
     },
     defaultValue: 'true',
     fieldName: AI_BUDDY_AGENT_DURABILITY_RECOVERY_ENABLED,
-    help: $t('ai-buddy.configHelp.recovery'),
+    description: $t('ai-buddy.configHelp.recovery'),
     label: '容灾巡检',
   },
   {
@@ -562,7 +533,7 @@ export const agentRecoverySchema: VbenFormSchema[] = [
     },
     defaultValue: 60,
     fieldName: AI_BUDDY_AGENT_DURABILITY_RECOVERY_INTERVAL_SECONDS,
-    help: $t('ai-buddy.configHelp.seconds'),
+    description: $t('ai-buddy.configHelp.seconds'),
     label: '容灾巡检间隔',
   },
   {
@@ -574,16 +545,16 @@ export const agentRecoverySchema: VbenFormSchema[] = [
     },
     defaultValue: 60,
     fieldName: AI_BUDDY_AGENT_DURABILITY_STALE_SECONDS,
-    help: $t('ai-buddy.configHelp.stale'),
+    description: $t('ai-buddy.configHelp.stale'),
     label: '容灾静默阈值',
   },
   {
-    component: FallbackModelSelect,
+    component: markRaw(FallbackModelSelect),
     componentProps: {
       class: 'w-full',
     },
     fieldName: AI_BUDDY_AGENT_FALLBACK_MODELS,
-    help: $t('ai-buddy.configHelp.fallback'),
+    description: $t('ai-buddy.configHelp.fallback'),
     label: '兜底模型',
     modelPropName: 'value',
   },
@@ -598,7 +569,7 @@ export const dynamicSubagentSchema: VbenFormSchema[] = [
     },
     defaultValue: 'true',
     fieldName: AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_ENABLED,
-    help: $t('ai-buddy.configHelp.subagents'),
+    description: $t('ai-buddy.configHelp.subagents'),
     label: '动态子代理',
   },
   {
@@ -610,37 +581,7 @@ export const dynamicSubagentSchema: VbenFormSchema[] = [
     },
     defaultValue: 3,
     fieldName: AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_MAX,
-    help: $t('ai-buddy.configHelp.subagentLimit'),
+    description: $t('ai-buddy.configHelp.subagentLimit'),
     label: '动态子代理上限',
-  },
-];
-
-export const jevSchema: VbenFormSchema[] = [
-  {
-    component: 'InputPassword',
-    fieldName: AI_BUDDY_TYPESAFE_API_KEY,
-    help: $t('ai-buddy.configHelp.guardrail'),
-    label: 'TypeSafe API Key',
-    suffix: apiKeyLink('https://console.typesafe.ai'),
-  },
-  {
-    component: 'Input',
-    defaultValue: 'jev-latest',
-    fieldName: AI_BUDDY_JEV_MODEL,
-    label: 'Jev 模型',
-  },
-  {
-    component: 'InputNumber',
-    componentProps: {
-      class: 'w-full',
-      max: 1,
-      min: 0,
-      precision: 2,
-      step: 0.05,
-    },
-    defaultValue: 0.75,
-    fieldName: AI_BUDDY_JEV_INPUT_THRESHOLD,
-    help: $t('ai-buddy.configHelp.threshold'),
-    label: 'Jev 输入阈值',
   },
 ];

@@ -1,11 +1,5 @@
 // 用量、花费、顾问模型和 MCP 写确认走客户端 forwardedProps
 // 向量化按知识库绑定及 RAG 配置选择模型
-export const AI_BUDDY_EXA_API_KEY = 'AI_BUDDY_EXA_API_KEY';
-export const AI_BUDDY_KEENABLE_API_KEY = 'AI_BUDDY_KEENABLE_API_KEY';
-export const AI_BUDDY_TAVILY_API_KEY = 'AI_BUDDY_TAVILY_API_KEY';
-export const AI_BUDDY_TYPESAFE_API_KEY = 'AI_BUDDY_TYPESAFE_API_KEY';
-export const AI_BUDDY_JEV_MODEL = 'AI_BUDDY_JEV_MODEL';
-export const AI_BUDDY_JEV_INPUT_THRESHOLD = 'AI_BUDDY_JEV_INPUT_THRESHOLD';
 export const AI_BUDDY_HTTP_MAX_RETRIES = 'AI_BUDDY_HTTP_MAX_RETRIES';
 export const AI_BUDDY_MCP_MAX_RETRIES = 'AI_BUDDY_MCP_MAX_RETRIES';
 export const AI_BUDDY_COMPACTION_KEEP_MESSAGES =
@@ -59,12 +53,6 @@ export const AI_BUDDY_RAG_CHUNK_CHARS = 'AI_BUDDY_RAG_CHUNK_CHARS';
 export const AI_BUDDY_RAG_CHUNK_OVERLAP = 'AI_BUDDY_RAG_CHUNK_OVERLAP';
 export const AI_BUDDY_RAG_TOP_K = 'AI_BUDDY_RAG_TOP_K';
 
-export const AI_SEARCH_ENGINE_CONFIG_KEYS = [
-  AI_BUDDY_EXA_API_KEY,
-  AI_BUDDY_TAVILY_API_KEY,
-  AI_BUDDY_KEENABLE_API_KEY,
-] as const;
-
 export const AI_RAG_EMBED_CONFIG_KEYS = [
   AI_BUDDY_EMBEDDING_BACKEND,
   AI_BUDDY_ONNX_EMBEDDING_MODEL,
@@ -74,6 +62,11 @@ export const AI_RAG_STORE_CONFIG_KEYS = [
   AI_BUDDY_RAG_CHUNK_CHARS,
   AI_BUDDY_RAG_CHUNK_OVERLAP,
   AI_BUDDY_RAG_TOP_K,
+] as const;
+
+export const MISTRAL_CONFIG_KEYS = [
+  AI_BUDDY_MISTRAL_API_URL,
+  AI_BUDDY_MISTRAL_API_KEY,
 ] as const;
 
 export const AI_RAG_EXTRACT_CONFIG_KEYS = [
@@ -87,13 +80,13 @@ export const AI_RAG_EXTRACT_CONFIG_KEYS = [
   AI_BUDDY_OPEN_MINERU_API_KEY,
   AI_BUDDY_DOC2X_API_URL,
   AI_BUDDY_DOC2X_API_KEY,
-  AI_BUDDY_MISTRAL_API_URL,
-  AI_BUDDY_MISTRAL_API_KEY,
+  ...MISTRAL_CONFIG_KEYS,
 ] as const;
 
 export const AI_RAG_OCR_CONFIG_KEYS = [
   AI_BUDDY_OCR_BACKEND,
   AI_BUDDY_PADDLEOCR_API_URL,
+  AI_BUDDY_OCR_TIMEOUT_SECONDS,
 ] as const;
 
 export const AI_RAG_LIMIT_CONFIG_KEYS = [
@@ -103,7 +96,6 @@ export const AI_RAG_LIMIT_CONFIG_KEYS = [
   AI_BUDDY_KNOWLEDGE_MAX_IMAGES,
   AI_BUDDY_KNOWLEDGE_MAX_IMAGE_BYTES,
   AI_BUDDY_KNOWLEDGE_MAX_IMAGE_PIXELS,
-  AI_BUDDY_OCR_TIMEOUT_SECONDS,
 ] as const;
 
 export const AI_RAG_CONFIG_KEYS = [
@@ -128,17 +120,9 @@ export const AI_RUNTIME_CONFIG_KEYS = [
   AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_MAX,
 ] as const;
 
-export const AI_JEV_CONFIG_KEYS = [
-  AI_BUDDY_TYPESAFE_API_KEY,
-  AI_BUDDY_JEV_MODEL,
-  AI_BUDDY_JEV_INPUT_THRESHOLD,
-] as const;
-
 export const AI_DYNAMIC_CONFIG_KEYS = [
-  ...AI_SEARCH_ENGINE_CONFIG_KEYS,
   ...AI_RAG_CONFIG_KEYS,
   ...AI_RUNTIME_CONFIG_KEYS,
-  ...AI_JEV_CONFIG_KEYS,
 ] as const;
 
 export type AIDynamicConfigKey = (typeof AI_DYNAMIC_CONFIG_KEYS)[number];
@@ -157,12 +141,6 @@ export function pickConfigsByKeys<T extends { key: string }>(
   return rows.filter((row) => keySet.has(row.key));
 }
 
-export function pickSearchEngineConfigs<T extends { key: string }>(
-  rows: T[],
-): T[] {
-  return pickConfigsByKeys(rows, AI_SEARCH_ENGINE_CONFIG_KEYS);
-}
-
 export function pickRagConfigs<T extends { key: string }>(rows: T[]): T[] {
   return pickConfigsByKeys(rows, AI_RAG_CONFIG_KEYS);
 }
@@ -178,7 +156,10 @@ export function pickRagExtractConfigs<T extends { key: string }>(
 }
 
 export function pickRagOcrConfigs<T extends { key: string }>(rows: T[]): T[] {
-  return pickConfigsByKeys(rows, AI_RAG_OCR_CONFIG_KEYS);
+  return pickConfigsByKeys(rows, [
+    ...AI_RAG_OCR_CONFIG_KEYS,
+    ...MISTRAL_CONFIG_KEYS,
+  ]);
 }
 
 export function pickRuntimeConfigs<T extends { key: string }>(rows: T[]): T[] {
@@ -193,10 +174,6 @@ export function normalizeAIConfigValue(key: string, value: string): string {
     return 'onnx';
   }
   return value;
-}
-
-export function pickJevConfigs<T extends { key: string }>(rows: T[]): T[] {
-  return pickConfigsByKeys(rows, AI_JEV_CONFIG_KEYS);
 }
 
 export function pickEditableAIConfigs<T extends { key: string }>(

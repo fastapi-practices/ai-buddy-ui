@@ -5,10 +5,8 @@ import {
   isEditableAIConfigKey,
   normalizeAIConfigValue,
   pickEditableAIConfigs,
-  pickJevConfigs,
   pickRagConfigs,
   pickRuntimeConfigs,
-  pickSearchEngineConfigs,
 } from './config-keys';
 
 describe('normalizeAIConfigValue', () => {
@@ -82,11 +80,8 @@ const allConfigRows = [
 ];
 
 describe('pickEditableAIConfigs', () => {
-  it('keeps search keys, RAG connection keys, runtime keys and Jev keys', () => {
+  it('only accepts editable knowledge and runtime fields in generic forms', () => {
     expect([...AI_DYNAMIC_CONFIG_KEYS]).toEqual([
-      'AI_BUDDY_EXA_API_KEY',
-      'AI_BUDDY_TAVILY_API_KEY',
-      'AI_BUDDY_KEENABLE_API_KEY',
       'AI_BUDDY_EMBEDDING_BACKEND',
       'AI_BUDDY_ONNX_EMBEDDING_MODEL',
       'AI_BUDDY_RAG_CHUNK_CHARS',
@@ -106,13 +101,13 @@ describe('pickEditableAIConfigs', () => {
       'AI_BUDDY_MISTRAL_API_KEY',
       'AI_BUDDY_OCR_BACKEND',
       'AI_BUDDY_PADDLEOCR_API_URL',
+      'AI_BUDDY_OCR_TIMEOUT_SECONDS',
       'AI_BUDDY_KNOWLEDGE_MAX_FILES',
       'AI_BUDDY_KNOWLEDGE_MAX_TOTAL_BYTES',
       'AI_BUDDY_KNOWLEDGE_MAX_PDF_PAGES',
       'AI_BUDDY_KNOWLEDGE_MAX_IMAGES',
       'AI_BUDDY_KNOWLEDGE_MAX_IMAGE_BYTES',
       'AI_BUDDY_KNOWLEDGE_MAX_IMAGE_PIXELS',
-      'AI_BUDDY_OCR_TIMEOUT_SECONDS',
       'AI_BUDDY_HTTP_MAX_RETRIES',
       'AI_BUDDY_MCP_MAX_RETRIES',
       'AI_BUDDY_COMPACTION_KEEP_MESSAGES',
@@ -124,17 +119,11 @@ describe('pickEditableAIConfigs', () => {
       'AI_BUDDY_AGENT_FALLBACK_MODELS',
       'AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_ENABLED',
       'AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_MAX',
-      'AI_BUDDY_TYPESAFE_API_KEY',
-      'AI_BUDDY_JEV_MODEL',
-      'AI_BUDDY_JEV_INPUT_THRESHOLD',
     ]);
 
     expect(
       pickEditableAIConfigs(allConfigRows).map((item) => item.key),
     ).toEqual([
-      'AI_BUDDY_EXA_API_KEY',
-      'AI_BUDDY_TAVILY_API_KEY',
-      'AI_BUDDY_KEENABLE_API_KEY',
       'AI_BUDDY_EMBEDDING_BACKEND',
       'AI_BUDDY_ONNX_EMBEDDING_MODEL',
       'AI_BUDDY_RAG_CHUNK_CHARS',
@@ -172,20 +161,10 @@ describe('pickEditableAIConfigs', () => {
       'AI_BUDDY_AGENT_FALLBACK_MODELS',
       'AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_ENABLED',
       'AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_MAX',
-      'AI_BUDDY_TYPESAFE_API_KEY',
-      'AI_BUDDY_JEV_MODEL',
-      'AI_BUDDY_JEV_INPUT_THRESHOLD',
     ]);
   });
 
-  it('splits search engine, RAG and runtime keys for tab saves', () => {
-    expect(
-      pickSearchEngineConfigs(allConfigRows).map((item) => item.key),
-    ).toEqual([
-      'AI_BUDDY_EXA_API_KEY',
-      'AI_BUDDY_TAVILY_API_KEY',
-      'AI_BUDDY_KEENABLE_API_KEY',
-    ]);
+  it('separates knowledge and runtime fields', () => {
     expect(pickRagConfigs(allConfigRows).map((item) => item.key)).toEqual([
       'AI_BUDDY_EMBEDDING_BACKEND',
       'AI_BUDDY_ONNX_EMBEDDING_MODEL',
@@ -227,11 +206,6 @@ describe('pickEditableAIConfigs', () => {
       'AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_ENABLED',
       'AI_BUDDY_AGENT_DYNAMIC_SUBAGENTS_MAX',
     ]);
-    expect(pickJevConfigs(allConfigRows).map((item) => item.key)).toEqual([
-      'AI_BUDDY_TYPESAFE_API_KEY',
-      'AI_BUDDY_JEV_MODEL',
-      'AI_BUDDY_JEV_INPUT_THRESHOLD',
-    ]);
   });
 
   it('rejects client preference and server-only keys', () => {
@@ -240,8 +214,8 @@ describe('pickEditableAIConfigs', () => {
     expect(isEditableAIConfigKey('AI_BUDDY_AGENT_EXECUTION_BACKEND')).toBe(
       false,
     );
-    expect(isEditableAIConfigKey('AI_BUDDY_EXA_API_KEY')).toBe(true);
-    expect(isEditableAIConfigKey('AI_BUDDY_KEENABLE_API_KEY')).toBe(true);
+    expect(isEditableAIConfigKey('AI_BUDDY_EXA_API_KEY')).toBe(false);
+    expect(isEditableAIConfigKey('AI_BUDDY_KEENABLE_API_KEY')).toBe(false);
     expect(isEditableAIConfigKey('AI_BUDDY_KNOWLEDGE_MAX_FILES')).toBe(true);
     expect(isEditableAIConfigKey('AI_BUDDY_OCR_TIMEOUT_SECONDS')).toBe(true);
     expect(isEditableAIConfigKey('AI_BUDDY_OCR_BACKEND')).toBe(true);
@@ -276,8 +250,8 @@ describe('pickEditableAIConfigs', () => {
     expect(isEditableAIConfigKey('AI_BUDDY_USAGE_REQUEST_LIMIT')).toBe(false);
     expect(isEditableAIConfigKey('AI_BUDDY_SPEND_DAILY_USD')).toBe(false);
     expect(isEditableAIConfigKey('AI_BUDDY_MCP_APPROVE_WRITES')).toBe(false);
-    expect(isEditableAIConfigKey('AI_BUDDY_TYPESAFE_API_KEY')).toBe(true);
-    expect(isEditableAIConfigKey('AI_BUDDY_JEV_MODEL')).toBe(true);
-    expect(isEditableAIConfigKey('AI_BUDDY_JEV_INPUT_THRESHOLD')).toBe(true);
+    expect(isEditableAIConfigKey('AI_BUDDY_TYPESAFE_API_KEY')).toBe(false);
+    expect(isEditableAIConfigKey('AI_BUDDY_JEV_MODEL')).toBe(false);
+    expect(isEditableAIConfigKey('AI_BUDDY_JEV_INPUT_THRESHOLD')).toBe(false);
   });
 });
